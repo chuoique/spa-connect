@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.40';
+const APP_VERSION = 'Spa 0.41';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -121,20 +121,145 @@ function guessName() {
   const ua = navigator.userAgent;
   return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Điện thoại Android' : /Windows/.test(ua) ? 'Máy tính Windows' : /Mac/.test(ua) ? 'Máy Mac' : 'Thiết bị';
 }
+// Địa chỉ app (mã QR cài app / mã ghép dạng link) và mã spa mặc định: khách đưa mã cho lễ tân quét thì app
+// chưa biết spa nào -> lấy ?spa= trên link cài, hoặc mã spa này (app này là app riêng của MND Citta)
+const APP_URL = 'https://chuoique.github.io/spa-connect/';
+const DEFAULT_SPA = 'WWYZFK';
+const URLQ = new URLSearchParams(location.search);
+function defaultSpa() {
+  const q = (URLQ.get('spa') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (q.length === 6) { try { localStorage.setItem('spa-mac-dinh', q); } catch {} return q; }
+  try { const s = localStorage.getItem('spa-mac-dinh'); if (s && s.length === 6) return s; } catch {}
+  return DEFAULT_SPA;
+}
+// Mã ghép trong chuỗi quét được: link ".../?ghep=XXXXXX-XXXXXX" hoặc chính mã
+function pairCodeFrom(txt) {
+  const s = String(txt || '').trim();
+  const m = /[?&]ghep=([A-Za-z0-9-]+)/.exec(s);
+  const c = (m ? m[1] : s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return c.length === 12 ? `${c.slice(0, 6)}-${c.slice(6)}` : null;
+}
+
+// ---------- cài app vào màn hình chính ----------
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+let installEvt = null;   // Android / máy tính (Chrome, Edge): trình duyệt cho app tự hiện hộp "Cài đặt"
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; document.querySelectorAll('.instbtn').forEach(b => { b.hidden = false; }); });
+window.addEventListener('appinstalled', () => { installEvt = null; document.querySelectorAll('.inst').forEach(b => b.remove()); });
+function shareIcon() {
+  const s = h('span', { class: 'shareic', 'aria-label': 'Chia sẻ' });
+  s.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  return s;
+}
+function installBox() {
+  if (STANDALONE) return null;
+  if (IS_IOS) return h('div', { class: 'inst' },
+    h('b', {}, '📲 Cài app vào màn hình chính'),
+    h('ol', {},
+      h('li', {}, 'Bấm nút Chia sẻ ', shareIcon(), ' của Safari (ở thanh dưới, hoặc trong nút ⋯)'),
+      h('li', {}, 'Chọn "Thêm vào MH chính" (kéo xuống nếu chưa thấy)'),
+      h('li', {}, 'Bấm "Thêm", rồi mở app từ biểu tượng MND Citta trên màn hình')),
+    h('p', { class: 'small muted' }, 'Cài xong hãy mở app từ biểu tượng rồi mới kết nối: kết nối làm trong Safari không chuyển sang app được.'));
+  return h('div', { class: 'inst' },
+    h('button', { class: 'btn instbtn', hidden: !installEvt, onclick: async e => {
+      if (!installEvt) return; const ev = installEvt; installEvt = null; e.currentTarget.hidden = true;
+      ev.prompt(); try { await ev.userChoice; } catch {}
+    } }, '⬇ Cài app'),
+    h('p', { class: 'small muted' }, 'Hoặc dùng menu của trình duyệt: "Cài đặt ứng dụng" / "Thêm vào màn hình chính".'));
+}
+
+// ---------- màn hình đầu: kết nối máy với spa ----------
 function screenPair(msg) {
-  const code = h('input', { placeholder: 'XXXXXX-XXXXXX', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', class: 'big', maxlength: 16 });
+  const fromLink = pairCodeFrom(URLQ.get('ghep') || '');
+  if (fromLink) { try { history.replaceState(null, '', location.pathname); } catch {} URLQ.delete('ghep'); }
+  const code = h('input', { placeholder: 'XXXXXX-XXXXXX', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', class: 'big', maxlength: 16, value: fromLink || '' });
   const name = h('input', { value: guessName(), maxlength: 40 });
   const st = h('p', { class: 'small muted' }, msg || '');
-  const btn = h('button', { class: 'btn' }, 'Ghép máy');
-  btn.onclick = () => {
-    st.textContent = T('Đang tìm máy chủ và ghép máy…');
+  const btn = h('button', { class: 'btn' }, 'Kết nối');
+  const pairNow = () => {
+    st.textContent = T('Đang tìm máy chủ và kết nối…');
     busy(btn, Conn.pair(code.value, name.value.trim()).then(() => boot()).catch(e => { st.textContent = T(e.message); }));
   };
-  $('#app').replaceChildren(h('div', { class: 'wrap center' }, h('div', { class: 'card' },
-    LOGO(), h('h1', {}, 'Ghép máy với spa'),
-    h('p', { class: 'muted small' }, 'Nhập mã ghép máy do quản trị tạo (mục Thiết bị), hoặc mã khởi tạo in trên cửa sổ máy chủ khi chạy lần đầu. Mỗi máy chỉ cần ghép một lần.'),
-    field('Mã ghép máy', code), field('Tên máy này', name), btn, st,
+  btn.onclick = pairNow;
+  const typed = h('details', { class: 'typed', open: !!fromLink || undefined }, h('summary', {}, 'Gõ mã (12 ký tự)'),
+    h('div', { style: 'display:grid;gap:10px;margin-top:10px' }, field('Mã ghép máy', code), field('Tên máy này', name), btn));
+  $('#app').replaceChildren(h('div', { class: 'wrap center' }, h('div', { class: 'card', style: 'display:grid;gap:12px' },
+    LOGO(), h('h1', {}, 'Kết nối với spa'),
+    installBox(),
+    h('p', { class: 'muted small' }, 'Mỗi máy chỉ cần kết nối một lần. Chọn cách tiện nhất:'),
+    h('button', { class: 'btn', onclick: () => qrCamera('Quét mã QR của lễ tân', txt => {
+      const c = pairCodeFrom(txt);
+      if (!c) return toast('Không phải mã kết nối của spa', true);
+      code.value = c; typed.open = true; pairNow();
+    }) }, '📷 Quét mã QR'),
+    h('button', { class: 'btn ghost', onclick: () => showMyCode(name.value.trim()) }, '🔳 Hiện mã cho lễ tân quét'),
+    typed, st,
     h('p', { class: 'small muted' }, APP_VERSION))));
+  // mở từ link có mã (camera iPhone quét QR của lễ tân): app đã cài hoặc không phải iPhone -> kết nối luôn;
+  // Safari trên iPhone -> chờ: nên cài app trước rồi kết nối trong app (Safari và app không dùng chung dữ liệu)
+  if (fromLink) {
+    if (STANDALONE || !IS_IOS) pairNow();
+    else st.textContent = T('Đã nhận mã. Nên cài app (hướng dẫn ở trên) rồi mở app và quét lại mã. Muốn dùng ngay trong Safari thì bấm Kết nối.');
+  }
+}
+// Khách đưa mã cho lễ tân quét: app tự tạo 6 ký tự, hiện QR, rồi chờ máy chủ duyệt (lễ tân quét trong hồ sơ khách)
+function showMyCode(devName) {
+  const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', rb = crypto.getRandomValues(new Uint8Array(6));
+  const secret = [...rb].map(b => AL[b % AL.length]).join('');
+  const st = h('p', { class: 'small muted' }, 'Đang chờ lễ tân quét…');
+  const box = h('div', { style: 'display:grid;gap:10px;justify-items:center;text-align:center' },
+    h('div', { class: 'qr' }, qrImg('SPAKHACH:' + secret)),
+    h('div', { class: 'big mono', style: 'letter-spacing:.2em' }, secret),
+    h('p', { class: 'small' }, 'Đưa màn hình này cho lễ tân quét. Lễ tân: mở hồ sơ khách → "📱 Kết nối app" → "Quét mã trên máy khách".'),
+    st);
+  const close = sheet('Mã của bạn', box);
+  const watch = setInterval(() => { if (!box.isConnected) { clearInterval(watch); Conn.cancelPair(); } }, 500);
+  Conn.pair(defaultSpa() + secret, devName || guessName(), { wait: 10 * 60000, resend: true })
+    .then(() => { clearInterval(watch); close(); toast('Đã kết nối'); boot(); })
+    .catch(e => { if (box.isConnected) st.textContent = T(e.message.startsWith('Không có trả lời') ? 'Hết thời gian chờ (10 phút). Đóng lại và thử lần nữa.' : e.message); });
+}
+
+// Lễ tân: kết nối app cho khách (trong hồ sơ khách)
+function appConnect(c) {
+  const box = h('div', { style: 'display:grid;gap:10px;justify-items:center;text-align:center' }, h('p', { class: 'small muted' }, 'Đang tạo mã…'));
+  const close = sheet(`${T('Kết nối app')} · ${c.name}`, box);
+  const scanCust = () => {
+    const typed = h('input', { placeholder: 'Hoặc gõ 6 ký tự hiện trên máy khách', autocapitalize: 'characters', autocomplete: 'off', maxlength: 6, class: 'mono' });
+    typed.addEventListener('keydown', e => { if (e.key === 'Enter' && typed.value.trim().length === 6) { typed.closest('.scrim') && typed.closest('.scrim').remove(); got('SPAKHACH:' + typed.value.trim()); } });
+    qrCamera('Quét mã trên máy khách', got, typed);
+  };
+  const got = txt => {
+    const m = /^SPAKHACH:([A-Z0-9]{6})$/i.exec(String(txt).trim());
+    if (!m) return toast('Không phải mã kết nối app của khách', true);
+    api('customers.app_code', { customer_id: c.id, secret: m[1].toUpperCase() })
+      .then(() => toast(I18N.lang === 'en' ? `Approved: ${c.name}'s phone will connect in a few seconds` : `Đã duyệt: máy của ${c.name} sẽ tự kết nối trong vài giây`)).catch(() => {});
+  };
+  api('customers.app_code', { customer_id: c.id }).then(r => {
+    const end = Date.now() + r.expires_min * 60000, left = h('p', { class: 'small muted' });
+    const tm = setInterval(() => {
+      if (!left.isConnected) return clearInterval(tm);
+      const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+      left.textContent = T(s ? `Hết hạn sau ${Math.floor(s / 60)}:${pad(s % 60)}` : 'Đã hết hạn'); if (!s) clearInterval(tm);
+    }, 1000);
+    box.replaceChildren(
+      h('p', { class: 'small' }, '① Khách mở app MND Citta → "📷 Quét mã QR" → hướng vào mã này:'),
+      h('div', { class: 'qr' }, qrImg(APP_URL + '?ghep=' + r.code)),
+      h('div', { class: 'big mono' }, r.code), left,
+      h('p', { class: 'small' }, '② Hoặc khách bấm "🔳 Hiện mã cho lễ tân quét" → bạn bấm:'),
+      h('button', { class: 'btn', onclick: scanCust }, '📷 Quét mã trên máy khách'),
+      h('p', { class: 'small muted' }, '③ Hoặc khách gõ mã 12 ký tự ở trên. Mã dùng một lần; kết nối xong khách tự vào đúng hồ sơ của mình, không cần mật khẩu.'));
+  }).catch(() => close());
+}
+// Mã QR cài app (in dán ở quầy): mở app trên điện thoại khách
+function installQR() {
+  const sp = (Conn.identity() || {}).spa;
+  const url = APP_URL + (sp ? '?spa=' + sp : '');
+  sheet('QR cài app', h('div', { style: 'display:grid;gap:10px;justify-items:center;text-align:center' },
+    h('div', { class: 'print-area', style: 'display:grid;gap:8px;justify-items:center;text-align:center;padding:12px' },
+      LOGO(), h('b', {}, 'Quét để cài app MND Citta'), h('div', { class: 'qr' }, qrImg(url)),
+      h('p', { class: 'small' }, 'iPhone: mở bằng Safari → Chia sẻ → Thêm vào MH chính. Android: bấm "Cài app".')),
+    h('p', { class: 'small muted mono', style: 'word-break:break-all' }, url)),
+    h('button', { class: 'btn', onclick: () => window.print() }, I18N.label('In')));
 }
 
 // ---------- màn hình: tạo quản trị / đăng nhập ----------
@@ -508,7 +633,8 @@ async function customerDetail(id) {
     c.code && h('div', { class: 'row qrrow' }, h('div', { class: 'qr', style: 'flex:none' }, qrImg(c.code)),
       h('div', { class: 'grow', style: 'display:grid;gap:6px;min-width:0' }, h('div', { class: 'big' }, c.code),
         h('p', { class: 'small muted' }, 'Mã khách: quét bằng nút 📷 hoặc máy quét để mở nhanh hồ sơ này.'),
-        h('button', { class: 'btn ghost small', onclick: () => memberCard(c) }, 'In thẻ thành viên'))),
+        h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onclick: () => memberCard(c) }, 'In thẻ thành viên'),
+          can && h('button', { class: 'btn ghost small', onclick: () => appConnect(c) }, '📱 Kết nối app')))),
     // 2 cột: thông tin khách | tiền (giống sheet "Chi tiết khách hàng" cũ)
     (() => {
       const st = c.stats || {}, dmyS = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—';
@@ -814,7 +940,8 @@ async function vDevices(el) {
       h('p', { class: 'small muted' }, 'Trên máy mới: mở app Spa → nhập mã này. Mã chỉ dùng được một lần.')));
   }).catch(() => {});
   el.replaceChildren(h('div', { class: 'card' },
-    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => code('staff') }, '+ Ghép máy nhân viên'), h('button', { class: 'btn ghost', onclick: () => code('customer') }, '+ Ghép máy khách')),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => code('staff') }, '+ Ghép máy nhân viên'), h('button', { class: 'btn ghost', onclick: () => code('customer') }, '+ Ghép máy khách'),
+      h('button', { class: 'btn ghost', onclick: installQR }, '🔳 QR cài app')),
     h('div', { class: 'list' }, rows.map(d => h('div', { class: 'item', onclick: () => deviceSheet(d) },
       h('div', { class: 'l' }, h('span', { class: 'dot ' + (d.revoked ? 'none' : d.online ? (d.online.lan ? 'lan' : d.online.p2p ? 'p2p' : 'channel') : '') })),
       h('div', { class: 't' }, d.name, d.this ? ' (máy này)' : ''),
@@ -1044,6 +1171,8 @@ async function handleScan(raw) {
   const code = String(raw || '').trim();
   if (!code) return;
   document.querySelectorAll('.scrim').forEach(s => s.remove());
+  if (/^SPAKHACH:/i.test(code)) return toast('Đây là mã kết nối app của khách: mở hồ sơ khách rồi bấm "Kết nối app".', true);
+  if (/[?&]ghep=/.test(code)) return toast('Đây là mã ghép máy: quét bằng máy cần ghép.', true);
   try {
     const r = await api('scan.lookup', { code });
     if (r.kind === 'customer') { toast(`Khách: ${r.name}`); customerDetail(r.id); }
@@ -1051,14 +1180,21 @@ async function handleScan(raw) {
   } catch {}
 }
 // Camera: đọc QR bằng jsQR (chạy trong trình duyệt, cần trang https)
-async function scanSheet() {
-  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
-    return toast('Quét bằng camera cần bản app https (app cài từ GitHub, hoặc https://IP:8443)', true);
-  const video = h('video', { playsinline: true, muted: true, autoplay: true, style: 'width:100%;max-height:60vh;border-radius:10px;background:#000;object-fit:cover' });
-  const st = h('p', { class: 'small muted' }, 'Đang mở camera…');
+function scanSheet() {
   const manual = h('input', { placeholder: 'Hoặc gõ mã: KH-… / HD-…', autocapitalize: 'characters' });
   manual.addEventListener('keydown', e => { if (e.key === 'Enter') handleScan(manual.value); });
-  sheet('Quét mã', h('div', { style: 'display:grid;gap:8px' }, video, st, manual));
+  return qrCamera('Quét mã', handleScan, manual);
+}
+// Bảng camera dùng chung: đọc được mã -> đóng bảng, gọi onText(chuỗi)
+async function qrCamera(title, onText, extra) {
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (!extra) return toast('Quét bằng camera cần bản app https (app cài từ GitHub, hoặc https://IP:8443)', true);
+    return sheet(title, h('div', { style: 'display:grid;gap:8px' }, h('p', { class: 'small muted' }, 'Quét bằng camera cần bản app https (app cài từ GitHub, hoặc https://IP:8443)'), extra));
+  }
+  const video = h('video', { playsinline: true, muted: true, autoplay: true, style: 'width:100%;max-height:60vh;border-radius:10px;background:#000;object-fit:cover' });
+  const st = h('p', { class: 'small muted' }, 'Đang mở camera…');
+  const close = sheet(title, h('div', { style: 'display:grid;gap:8px' }, video, st, extra || null));
+  const handleScan = txt => { close(); onText(txt); };
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
   catch (e) { st.textContent = T('Không mở được camera: ') + T(e.message) + T('. Kiểm tra quyền camera trong Cài đặt.'); return; }
@@ -1224,8 +1360,9 @@ async function vSystem(el) {
       h('dl', { class: 'kv' }, h('dt', {}, 'Người dùng'), h('dd', {}, `${S.me.display_name} (${S.me.username})`), h('dt', {}, 'Vai trò'), h('dd', {}, ROLE[S.me.role]),
         h('dt', {}, 'Máy này'), h('dd', {}, `${(S.welcome || {}).dev_name || ''} · ${id.dev || ''}`)),
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' }, field('Giao diện', themeSel), field('Ngôn ngữ', langSel)),
-      h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: changePassword }, 'Đổi mật khẩu'),
-        h('button', { class: 'btn ghost', onclick: () => api('auth.logout').then(() => { S.me = null; screenLogin(); }).catch(() => {}) }, 'Đăng xuất'),
+      // khách kết nối bằng QR: không có mật khẩu -> không đổi mật khẩu / đăng xuất (chỉ gỡ ghép máy)
+      h('div', { class: 'row' }, myRole() !== 'customer' && h('button', { class: 'btn ghost', onclick: changePassword }, 'Đổi mật khẩu'),
+        myRole() !== 'customer' && h('button', { class: 'btn ghost', onclick: () => api('auth.logout').then(() => { S.me = null; screenLogin(); }).catch(() => {}) }, 'Đăng xuất'),
         h('button', { class: 'btn bad', onclick: unpair }, 'Gỡ ghép máy này'))),
   ];
   // Doanh nghiệp: ảnh biển hiệu + thông tin pháp lý (ai cũng xem được, quản trị sửa được)

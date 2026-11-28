@@ -461,10 +461,13 @@ function loop() {
 }
 
 // ---------- ghép máy ----------
-async function pair(code, name) {
+// opts.wait: chờ tối đa bao lâu (mặc định 45 s). opts.resend: gửi lại yêu cầu mỗi 4 s — dùng khi khách
+// đưa mã QR cho lễ tân quét: mã chỉ có hiệu lực SAU khi lễ tân quét, yêu cầu gửi trước đó máy chủ chưa nhận ra.
+async function pair(code, name, opts = {}) {
   const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (c.length !== 12) throw new Error('Mã ghép máy gồm 12 ký tự, dạng XXXXXX-XXXXXX');
   const spa = c.slice(0, 6), secret = c.slice(6);
+  cancelPair();
   stop();
   await prepare(spa);
   log('Đang tạo khóa ghép máy…');
@@ -473,7 +476,15 @@ async function pair(code, name) {
   const env = await seal('p', pid, key, { type: 'pair', name: name || 'Thiết bị', t: Date.now() });
   return new Promise((resolve, reject) => {
     pairing = { pid, key, env, resolve, reject, spa };
-    pairing.timer = setTimeout(() => { pairing = null; stop(); reject(new Error('Không có trả lời: mã sai, đã hết hạn, hoặc máy chủ chưa chạy')); }, 45000);
+    pairing.timer = setTimeout(() => { cancelPair(); reject(new Error('Không có trả lời: mã sai, đã hết hạn, hoặc máy chủ chưa chạy')); }, opts.wait || 45000);
+    // gửi lại qua MỘT đường mỗi lần (nội bộ nếu có, không thì lần lượt từng kênh) -> máy chủ không bị dội tin
+    let turn = 0;
+    if (opts.resend) pairing.again = setInterval(() => {
+      if (!pairing) return;
+      if (lan.ws && lan.ws.readyState === 1) { try { lan.ws.send(pairing.env); } catch {} return; }
+      const up = brokers.filter(b => b.up && b.client);
+      if (up.length) try { up[turn++ % up.length].client.publish(pairing.env, 1); } catch {}
+    }, 4000);
     running = true; tStart = performance.now();
     if (PAGE_ON_PC && !NO_LAN) probeKnown();     // trang mở từ chính PC: ghép qua nội bộ, không cần Internet
     ensureInternet('ghép máy');
@@ -481,12 +492,17 @@ async function pair(code, name) {
 }
 async function finishPair(m) {
   const p = pairing; if (!p) return;
-  clearTimeout(p.timer); pairing = null;
+  clearTimeout(p.timer); clearInterval(p.again); pairing = null;
   ident = { spa: p.spa, dev: m.dev_id, key: m.dev_key, server_id: m.server_id, spa_name: m.spa_name, lan: m.lan || [], purpose: m.purpose };
   store.set('spa-id', ident);
   log(`Đã ghép máy: ${m.dev_id}`);
   stop();
   p.resolve(ident);
+}
+
+function cancelPair() {
+  const p = pairing; if (!p) return;
+  clearTimeout(p.timer); clearInterval(p.again); pairing = null; stop();
 }
 
 // ---------- bắt đầu / dừng ----------
@@ -543,7 +559,7 @@ window.addEventListener('online', () => netChanged('có mạng trở lại'));
 window.addEventListener('offline', () => netChanged('mất mạng'));
 
 return {
-  on, pair, start, stop, forget, request, diag,
+  on, pair, cancelPair, start, stop, forget, request, diag,
   identity: () => ident, hasIdentity: () => !!ident,
   addLan(ip) { if (!isPrivate(ip)) return false; const m = store.get('spa-lan-manual', []); if (!m.includes(ip)) m.unshift(ip); store.set('spa-lan-manual', m.slice(0, 4)); lan.lastProbe = 0; return true; },
   findLan() { lan.lastProbe = 0; probeKnown().then(f => { if (!f) scanSubnets(); }); },
