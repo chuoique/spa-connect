@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.31';
+const APP_VERSION = 'Spa 0.32';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -445,8 +445,6 @@ function histTable(c) {
     const keys = [...days.keys()].sort();
     if (!keys.length) { box.replaceChildren(h('div', { class: 'empty' }, 'Chưa có')); return; }
     const bal = hs.balance || {};
-    const totalBuy = (hs.buys || []).reduce((s, b) => s + (b.total || 0), 0);
-    const totalUse = (hs.visits || []).filter(v => v.status === 'done').reduce((s, v) => s + (v.amount || 0), 0);
     const tr = [];
     for (const k of keys) {
       const d = days.get(k), [y, mo, dd] = k.split('-');
@@ -469,8 +467,7 @@ function histTable(c) {
     box.replaceChildren(
       h('div', { class: 'histsum' },
         h('span', {}, 'Số dư hiện tại: ', h('b', {}, money(bal.balance || 0)), bal.sessions ? ` · còn ${bal.sessions} buổi` : ''),
-        h('span', {}, 'Tổng gói mua: ', h('b', {}, money(totalBuy))),
-        h('span', {}, 'Tổng đã dùng: ', h('b', {}, money(totalUse))),
+        // Tổng mua / Đã sử dụng: xem cột phải phía trên (cùng 1 cách tính, khỏi 2 số khác nhau)
         h('span', {}, `${(hs.visits || []).length} dòng dịch vụ · ${keys.length} ngày`)),
       scroller);
     setTimeout(() => { scroller.scrollTop = scroller.scrollHeight; }, 0);   // mới nhất ở cuối: cuộn sẵn xuống
@@ -482,18 +479,27 @@ async function customerDetail(id) {
   const can = ['owner', 'reception'].includes(myRole());
   let close;
   close = sheet(c.name, h('div', { style: 'display:grid;gap:12px' },
-    c.code && h('div', { class: 'row' }, h('div', { class: 'qr', style: 'flex:none' }, qrImg(c.code)),
-      h('div', { class: 'grow', style: 'display:grid;gap:6px' }, h('div', { class: 'big' }, c.code),
+    // QR + mã khách luôn nằm cạnh nhau (điện thoại: QR nhỏ lại, không nhảy dòng)
+    c.code && h('div', { class: 'row qrrow' }, h('div', { class: 'qr', style: 'flex:none' }, qrImg(c.code)),
+      h('div', { class: 'grow', style: 'display:grid;gap:6px;min-width:0' }, h('div', { class: 'big' }, c.code),
         h('p', { class: 'small muted' }, 'Mã khách: quét bằng nút 📷 hoặc máy quét để mở nhanh hồ sơ này.'),
         h('button', { class: 'btn ghost small', onclick: () => memberCard(c) }, 'In thẻ thành viên'))),
-    h('dl', { class: 'kv' },
-      h('dt', {}, 'Điện thoại'), h('dd', {}, c.phone || '—'), h('dt', {}, 'Ngày sinh'), h('dd', {}, c.birthday || '—'),
-      c.category && h('dt', {}, 'Phân loại'), c.category && h('dd', {}, c.category),
-      c.first_visit && h('dt', {}, 'Đến lần đầu'), c.first_visit && h('dd', {}, c.first_visit.split('-').reverse().join('/')),
-      h('dt', {}, 'Điểm tích lũy'), h('dd', {}, String(c.points || 0)),
-      c.spent && h('dt', {}, 'Đã chi'), c.spent && h('dd', {}, `${money(c.spent.total)} (${c.spent.n} hóa đơn)`),
-      c.legacy_total && h('dt', {}, 'Tổng mua (hệ thống cũ)'), c.legacy_total && h('dd', {}, money(c.legacy_total)),
-      c.note && h('dt', {}, 'Ghi chú'), c.note && h('dd', {}, c.note)),
+    // 2 cột: thông tin khách | tiền (giống sheet "Chi tiết khách hàng" cũ)
+    (() => {
+      const st = c.stats || {}, dmyS = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—';
+      const kv = (k, v, cls) => [h('dt', {}, k), h('dd', cls ? { class: cls } : {}, v == null || v === '' ? '—' : v)];
+      return h('div', { class: 'kv2' },
+        h('dl', { class: 'kvs' },
+          kv('Điện thoại', c.phone), kv('Ngày sinh', c.birthday ? dmyS(c.birthday) : ''), kv('Địa chỉ', c.address),
+          kv('Phân loại', c.category), kv('Đến lần đầu', c.first_visit ? dmyS(c.first_visit) : ''), kv('Nguồn khách', c.source)),
+        h('dl', { class: 'kvs' },
+          kv('Tổng mua', money(st.bought ?? c.legacy_total ?? (c.spent && c.spent.total) ?? 0), 'money'),
+          kv('Còn nợ', money(st.debt || 0), st.debt > 0 ? 'money bad' : 'money'),
+          kv('Đã sử dụng', money(st.used || 0), 'money'),
+          kv('Còn dư', money(st.balance || 0) + (st.sessions ? ` · ${st.sessions} buổi` : ''), 'money due'),
+          kv('Điểm tích lũy', String(c.points || 0)),
+          kv('Ghi chú', c.note)));
+    })(),
     h('div', { class: 'row between' }, h('h3', {}, 'Gói & số dư'),
       can && h('button', { class: 'btn ghost small', onclick: () => { close(); packageNew(c); } }, '+ Mở gói')),
     h('div', { class: 'list' }, (c.packages || []).length ? c.packages.map(p => h('div', { class: 'item', onclick: () => { close(); packageSheet(p, c); } },
