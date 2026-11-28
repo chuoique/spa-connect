@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.38';
+const APP_VERSION = 'Spa 0.39';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -804,17 +804,18 @@ function staffEdit(u) {
 
 // ---------- thiết bị ----------
 async function vDevices(el) {
-  const rows = (await api('devices.list')).filter(d => !d.revoked);   // máy đã thu hồi: không hiện nữa
+  // máy đã thu hồi: không hiện nữa; chỉ quản lý máy của nhân viên (khách không cần ghép máy)
+  const rows = (await api('devices.list')).filter(d => !d.revoked && d.purpose !== 'customer');
   const code = purpose => api('devices.pair_code', { purpose }).then(r => {
     const end = Date.now() + r.expires_min * 60000;
     const left = h('p', { class: 'small muted' });
     const tm = setInterval(() => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); left.textContent = T(s ? `Hết hạn sau ${Math.floor(s / 60)}:${pad(s % 60)}` : 'Đã hết hạn'); if (!s) clearInterval(tm); }, 1000);
-    sheet(purpose === 'customer' ? 'Mã ghép máy cho khách' : 'Mã ghép máy nhân viên', h('div', { style: 'display:grid;gap:10px;text-align:center' },
+    sheet('Mã ghép máy nhân viên', h('div', { style: 'display:grid;gap:10px;text-align:center' },
       h('div', { class: 'big', style: 'font-size:30px' }, r.code), left,
       h('p', { class: 'small muted' }, 'Trên máy mới: mở app Spa → nhập mã này. Mã chỉ dùng được một lần.')));
   }).catch(() => {});
   el.replaceChildren(h('div', { class: 'card' },
-    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => code('staff') }, '+ Ghép máy nhân viên'), h('button', { class: 'btn ghost', onclick: () => code('customer') }, '+ Ghép máy khách')),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => code('staff') }, '+ Ghép máy nhân viên')),
     h('div', { class: 'list' }, rows.map(d => h('div', { class: 'item', onclick: () => deviceSheet(d) },
       h('div', { class: 'l' }, h('span', { class: 'dot ' + (d.revoked ? 'none' : d.online ? (d.online.lan ? 'lan' : d.online.p2p ? 'p2p' : 'channel') : '') })),
       h('div', { class: 't' }, d.name, d.this ? ' (máy này)' : ''),
