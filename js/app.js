@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.30';
+const APP_VERSION = 'Spa 0.31';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -676,9 +676,10 @@ async function vServices(el) {
   const rows = await api('services.list', { all: owner });
   el.replaceChildren(h('div', { class: 'card' },
     owner && h('button', { class: 'btn', onclick: () => serviceEdit({}) }, '+ Thêm dịch vụ'),
-    h('div', { class: 'list' }, rows.length ? rows.map(s => h('div', { class: 'item', onclick: () => owner && serviceEdit(s) },
-      h('div', { class: 'l' }, `${s.duration_min}'`), h('div', { class: 't' }, s.name), h('div', { class: 'r' }, money(s.price), s.active === 0 ? [h('br'), h('span', { class: 'chip' }, 'Ngừng')] : ''),
-      h('div', { class: 's' }, [s.code, s.category].filter(Boolean).join(' · ') || s.description || ''))) : h('div', { class: 'empty' }, owner ? 'Chưa có dịch vụ. Thêm dịch vụ đầu tiên.' : 'Chưa có dịch vụ'))));
+    h('div', { class: 'list svlist' }, rows.length ? rows.map(s => h('div', { class: 'item', onclick: () => owner && serviceEdit(s) },
+      // bên trái: MÃ dịch vụ (vd 01.7step); dòng dưới: thời lượng · nhóm
+      h('div', { class: 'l svcode', title: s.code || '' }, s.code || '—'), h('div', { class: 't' }, s.name), h('div', { class: 'r' }, money(s.price), s.active === 0 ? [h('br'), h('span', { class: 'chip' }, 'Ngừng')] : ''),
+      h('div', { class: 's' }, [s.duration_min ? `${s.duration_min}'` : '', s.category].filter(Boolean).join(' · ') || s.description || ''))) : h('div', { class: 'empty' }, owner ? 'Chưa có dịch vụ. Thêm dịch vụ đầu tiên.' : 'Chưa có dịch vụ'))));
 }
 function serviceEdit(s) {
   const f = { name: h('input', { value: s.name || '' }), category: h('input', { value: s.category || '', placeholder: 'Chăm sóc da, Massage, Gội đầu…' }),

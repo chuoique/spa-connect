@@ -88,6 +88,8 @@ nav.tabs button.on{color:var(--brand);background:var(--brand-soft);font-weight:6
 .list{display:grid;gap:0;margin:0 -14px}
 .item{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
 .item:first-child{border-top:0}
+.item .l.svcode{font:600 12px var(--mono);width:84px;min-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* mã dịch vụ dài: cắt "…" */
+.svlist .item .t,.svlist .item .s{white-space:normal}           /* danh sách dịch vụ: tên dài xuống dòng, không cắt */
 /* Lịch sử chi tiết khách (giống sheet cũ): bảng rộng, cuộn ngang/dọc trong khung, tiêu đề dính trên */
 .histwrap{min-width:0;max-width:100%}
 .sheet:has(.histwrap){max-width:min(1200px,98vw)}     /* hồ sơ khách có bảng lịch sử: rộng ra trên máy tính */
