@@ -57,6 +57,9 @@ p{margin:0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row.between{justify-content:space-between}
 .grow{flex:1 1 auto;min-width:0}
+/* iPhone: ô ngày có bề rộng cố định riêng -> tràn đè sang ô bên cạnh; ép theo khung */
+input[type=date]{min-width:0;max-width:100%;width:100%;-webkit-appearance:none;appearance:none;box-sizing:border-box}
+.row>.grow:has(input[type=date]){flex:1 1 0}
 label.f{display:grid;gap:4px;font-size:13px;color:var(--muted)}
 input,select,textarea{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);min-width:0}
 textarea{min-height:70px;resize:vertical}

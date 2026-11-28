@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.37';
+const APP_VERSION = 'Spa 0.38';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -592,18 +592,30 @@ function memberCard(c) {
 function customerEdit(c) {
   const f = { name: h('input', { value: c.name || '' }), phone: h('input', { type: 'tel', value: c.phone || '' }), email: h('input', { type: 'email', value: c.email || '' }),
     birthday: h('input', { type: 'date', value: c.birthday || '' }), gender: h('select', {}, ['', 'Nữ', 'Nam', 'Khác'].map(g => h('option', { value: g, selected: g === (c.gender || '') }, g === 'Nam' ? I18N.label('Nam') : g || '—'))),
-    address: h('input', { value: c.address || '' }), note: h('textarea', { value: c.note || '' }) };
+    address: h('input', { value: c.address || '' }), note: h('textarea', { value: c.note || '' }),
+    code: h('input', { value: c.code || '', autocomplete: 'off', autocapitalize: 'characters', class: 'mono',
+                       placeholder: c.id ? '' : 'Để trống: máy chủ tự cấp số tiếp theo' }),
+    source: h('input', { value: c.source || '', autocomplete: 'off', list: 'nguon-khach', placeholder: 'Facebook, Passby, Google Maps, khách cũ giới thiệu…' }) };
+  // gợi ý nguồn khách đã dùng + mã sẽ được cấp (danh sách gợi ý có sẵn của trình duyệt: tự đóng khi bấm ra ngoài)
+  const dl = h('datalist', { id: 'nguon-khach' });
+  api('customers.form_info', {}, true).then(x => {
+    if (!c.id && x.next_code) f.code.placeholder = I18N.lang === 'en' ? `Leave empty: auto ${x.next_code}` : `Để trống: tự cấp ${x.next_code}`;
+    const m = new Map();   // gộp "Facebook" / "FACEBOOK" / "facebook" thành một
+    for (const s of x.sources || []) { const k = s.s.toLocaleUpperCase('vi'); m.set(k, (m.get(k) || 0) + s.n); }
+    dl.replaceChildren(...[...m].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k]) => h('option', { value: k })));
+  }).catch(() => {});
   const btn = h('button', { class: 'btn' }, 'Lưu');
   let close;
   btn.onclick = () => {
     const args = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.value.trim()]));
+    args.code = args.code.toUpperCase();
     if (c.id) args.id = c.id;
-    busy(btn, api('customers.save', args).then(() => { toast('Đã lưu'); close(); go('customers'); }).catch(() => {}));
+    busy(btn, api('customers.save', args).then(x => { toast(x && x.code ? `${T('Đã lưu')} · ${x.code}` : 'Đã lưu'); close(); go('customers'); }).catch(() => {}));
   };
   close = sheet(c.id ? 'Sửa khách' : 'Khách mới', h('div', { style: 'display:grid;gap:10px' },
-    field('Tên', f.name), field('Điện thoại', f.phone), field('Email', f.email),
+    field('Mã khách hàng', f.code), field('Tên', f.name), field('Điện thoại', f.phone), field('Email', f.email),
     h('div', { class: 'row' }, h('div', { class: 'grow' }, field('Ngày sinh', f.birthday)), h('div', { class: 'grow' }, field('Giới tính', f.gender))),
-    field('Địa chỉ', f.address), field('Ghi chú', f.note)), btn);
+    field('Địa chỉ', f.address), field('Nguồn khách', f.source), dl, field('Ghi chú', f.note)), btn);
 }
 function noteSheet(customer_id, appointment_id) {
   const body = h('textarea', { placeholder: 'Tình trạng da, sản phẩm đã dùng, lưu ý cho lần sau…' });

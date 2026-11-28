@@ -102,6 +102,8 @@ const EN = {
   'Buổi còn': 'Sessions left', 'Số tiền (đ)': 'Amount (VND)', 'Lý do': 'Reason', '− Trừ gói': '− Deduct', '+ Cộng thêm': '+ Top up',
   // hóa đơn
   '+ Hóa đơn mới': '+ New invoice', 'Khách lẻ': 'Walk-in', 'Nợ lại': 'Debt', 'Nguồn khách': 'Customer source',
+  'Mã khách hàng': 'Customer code', 'Để trống: máy chủ tự cấp số tiếp theo': 'Leave empty: the server assigns the next number',
+  'Facebook, Passby, Google Maps, khách cũ giới thiệu…': 'Facebook, Passby, Google Maps, referral…',
   'NV tư vấn': 'Consultant', 'Tạm tính': 'Subtotal', 'Giảm giá': 'Discount', 'Lý do hủy hóa đơn?': 'Reason for voiding?',
   'Đã hủy hóa đơn': 'Invoice voided', 'Hủy hóa đơn': 'Void invoice', 'Dịch vụ / sản phẩm…': 'Service / product…',
   'Thu tiền & lưu hóa đơn': 'Collect & save invoice', 'Hóa đơn mới': 'New invoice', 'Khách (để trống nếu khách lẻ)': 'Customer (empty for walk-in)',
