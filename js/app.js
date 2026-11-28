@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.36';
+const APP_VERSION = 'Spa 0.37';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -84,9 +84,20 @@ function combo(items, label, selectedId, placeholder, onChange) {
     box.hidden = !list.length;
   };
   inp.addEventListener('focus', show);
+  inp.addEventListener('click', () => { if (box.hidden) show(); });
   inp.addEventListener('input', () => { value = ''; if (onChange) onChange(null); show(); });
-  inp.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 150));
+  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) box.hidden = true; }, 150));
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); box.hidden = true; } });
+  // bấm vào danh sách (kể cả thanh cuộn) không làm ô nhập mất chọn -> danh sách không biến mất giữa chừng
+  box.addEventListener('mousedown', e => e.preventDefault());
   const el = h('div', { class: 'combo' }, inp, box);
+  // bấm / chạm RA NGOÀI ô + danh sách -> ẩn gợi ý (không chỉ dựa vào "blur": chạm vùng trống trên iPhone, kéo cuộn...
+  // không làm ô nhập mất chọn). Ô đã bị gỡ khỏi trang thì bỏ theo dõi.
+  const outside = e => {
+    if (!el.isConnected) { if (el._seen) document.removeEventListener('pointerdown', outside, true); return; } el._seen = 1;
+    if (!box.hidden && !el.contains(e.target)) box.hidden = true;
+  };
+  document.addEventListener('pointerdown', outside, true);
   Object.defineProperty(el, 'value', { get: () => value });
   Object.defineProperty(el, 'text', { get: () => inp.value.trim() });
   return el;
@@ -293,16 +304,30 @@ function apptDetail(a, mineOnly) {
 }
 function customerPicker(initial, onPick) {
   let chosen = initial;
-  const q = h('input', { placeholder: 'Tìm tên hoặc số điện thoại…', value: initial ? initial.name : '' });
-  const box = h('div', { class: 'pick' });
-  let t;
-  const search = () => api('customers.list', { q: q.value.trim(), limit: 8 }, true).then(rows => {
-    box.replaceChildren(...rows.map(c => h('button', { type: 'button', onclick: () => { chosen = c; q.value = c.name; box.replaceChildren(); onPick(c); } }, `${c.name}${c.phone ? ' · ' + c.phone : ''}`)),
-      h('button', { type: 'button', onclick: () => quickCustomer(q.value.trim(), c => { chosen = c; q.value = c.name; box.replaceChildren(); onPick(c); }) }, `+ Khách mới${q.value.trim() ? ': ' + q.value.trim() : ''}`));
-  }).catch(() => {});
+  const q = h('input', { placeholder: 'Tìm tên hoặc số điện thoại…', value: initial ? initial.name : '', autocomplete: 'off' });
+  const box = h('div', { class: 'pick', hidden: true });
+  const el = h('div', { class: 'combo' }, q, box);
+  let t, seq = 0;
+  const hide = () => { seq++; clearTimeout(t); box.hidden = true; };   // seq++: kết quả tìm đến muộn không mở lại danh sách
+  const take = c => { chosen = c; q.value = c.name; hide(); onPick(c); };
+  const search = () => { const my = ++seq; api('customers.list', { q: q.value.trim(), limit: 8 }, true).then(rows => {
+    if (my !== seq || document.activeElement !== q) return;
+    box.replaceChildren(...rows.map(c => h('button', { type: 'button', onclick: () => take(c) }, `${c.name}${c.phone ? ' · ' + c.phone : ''}`)),
+      h('button', { type: 'button', onclick: () => { const name = q.value.trim(); hide(); quickCustomer(name, take); } }, `+ Khách mới${q.value.trim() ? ': ' + q.value.trim() : ''}`));
+    box.hidden = false;
+  }).catch(() => {}); };
   q.addEventListener('input', () => { clearTimeout(t); chosen = null; onPick(null); t = setTimeout(search, 250); });
   q.addEventListener('focus', () => { if (!chosen) search(); });
-  return h('div', { style: 'display:grid;gap:6px' }, q, box);
+  q.addEventListener('click', () => { if (box.hidden && !chosen) search(); });
+  q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) hide(); }, 150));
+  q.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); hide(); } });
+  box.addEventListener('mousedown', e => e.preventDefault());
+  const outside = e => {
+    if (!el.isConnected) { if (el._seen) document.removeEventListener('pointerdown', outside, true); return; } el._seen = 1;
+    if (!box.hidden && !el.contains(e.target)) hide();
+  };
+  document.addEventListener('pointerdown', outside, true);
+  return el;
 }
 function quickCustomer(name, done) {
   const n = h('input', { value: name }), p = h('input', { type: 'tel' });
