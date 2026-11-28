@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.32';
+const APP_VERSION = 'Spa 0.33';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -377,13 +377,18 @@ async function vCustomers(el) {
     }
   };
   const render = (rows, more, tail) => box.replaceChildren(...(rows.length ? [
-      // Bảng khách: Trạng thái | Tên | Số tiền đặt | Số tiền dư
-      h('div', { class: 'crow chead' }, h('div', {}, 'Trạng thái'), h('div', {}, 'Tên'), h('div', {}, 'Liệu trình'),
-        h('div', { class: 'num' }, 'Số tiền đặt'), h('div', { class: 'num' }, 'Số tiền dư')),
+      // Bảng khách: Trạng thái | Mã KH | Họ tên | Số điện thoại | Loại liệu trình | Tổng tiền mua | Số tiền dư
+      // (điện thoại: cột Mã KH + SĐT ẩn đi, hiện thành dòng nhỏ dưới họ tên)
+      h('div', { class: 'crow chead' }, h('div', {}, 'Trạng thái'), h('div', { class: 'cc' }, 'Mã KH'), h('div', {}, 'Họ tên'),
+        h('div', { class: 'ph' }, 'Số điện thoại'), h('div', {}, 'Loại liệu trình'),
+        h('div', { class: 'num' }, 'Tổng tiền mua'), h('div', { class: 'num' }, 'Số tiền dư')),
       ...rows.map(c => h('div', { class: 'crow', onclick: () => customerDetail(c.id) },
         h('div', { class: 'st' }, personIcon(c.has_app, c.has_pkg)),
+        h('div', { class: 'cc mono' }, c.code || '—'),
         h('div', { class: 'nm' }, h('div', { class: 't' }, c.name),
-          h('div', { class: 's' }, [c.phone, c.code, c.points ? `${c.points} điểm` : ''].filter(Boolean).join(' · ') || '—')),
+          h('div', { class: 's' }, h('span', { class: 'mob' }, [c.phone, c.code].filter(Boolean).join(' · ')),
+            c.points ? h('span', {}, `${c.points} điểm`) : null)),
+        h('div', { class: 'ph' }, c.phone || '—'),
         // Liệu trình sắp làm gần nhất = lịch hẹn sắp tới: tên dịch vụ + ngày giờ
         h('div', { class: 'nx' }, c.next_at ? [h('div', { class: 't2' }, c.next_svc || 'Lịch hẹn'),
           h('div', { class: 's' }, `${pad(new Date(c.next_at).getDate())}/${pad(new Date(c.next_at).getMonth() + 1)} ${hm(c.next_at)}`)] : h('span', { class: 'muted' }, '—')),
