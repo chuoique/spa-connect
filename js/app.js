@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.33';
+const APP_VERSION = 'Spa 0.34';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
