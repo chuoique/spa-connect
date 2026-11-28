@@ -285,6 +285,12 @@ const RX = [
   [/^Không đọc được danh sách trên Drive \(HTTP (\d+)\)$/, 'Could not list Drive files (HTTP $1)'],
   [/^(\d+) file nhật ký không mở được \(khác mật khẩu sao lưu\?\)$/, '$1 log files could not be opened (different backup password?)'],
   [/^Không tải được: (.+)$/, (m, a) => 'Could not load: ' + tr(a)],
+  // tình trạng máy chủ Pi (thẻ nhớ / RAM)
+  [/^Đang chạy trên thẻ nhớ$/, 'Running on the memory card'],
+  [/^Không có thẻ nhớ: đang chạy tạm bằng RAM \(dùng (\d+)%\)$/, 'No memory card: running temporarily in RAM ($1% used)'],
+  [/^RAM gần đầy \(dùng (\d+)%\): hãy cắm thẻ nhớ$/, 'RAM almost full ($1% used): insert the memory card'],
+  [/^TẠM DỪNG vì RAM gần đầy: cắm thẻ nhớ để chạy lại$/, 'PAUSED because RAM is almost full: insert the memory card to resume'],
+  [/^Thẻ nhớ lỗi, đã tạo lại từ dữ liệu đang chạy$/, 'Memory card was damaged, rebuilt from the running data'],
 ];
 
 // Cụm từ trong câu ghép nhiều phần (chỉ dùng khi câu còn chữ tiếng Việt sau 2 bước trên). Dài trước, ngắn sau.

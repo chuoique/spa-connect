@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.25';
+const APP_VERSION = 'Spa 0.26';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -1122,15 +1122,18 @@ async function vSystem(el) {
         h('button', { class: 'btn ghost', onclick: () => api('settings.save', { spa_name: name.value.trim() }).then(() => { toast('Đã lưu'); if (S.welcome) S.welcome.spa_name = name.value.trim(); }).catch(() => {}) }, 'Lưu tên spa')));
     }
     // Nhiều máy chủ + sao lưu Google Drive
+    // Ghi chú tình trạng máy chủ tự báo (Pi: chạy bằng RAM / thẻ nhớ / tạm dừng vì RAM gần đầy). "!" đầu = cảnh báo đỏ
+    const srvNote = n => n ? h('div', { class: 'small', style: n.startsWith('!') ? 'color:var(--bad);font-weight:600' : 'color:var(--muted)' },
+      (n.startsWith('!') ? '⚠ ' : '') + n.replace(/^!\s*/, '')) : null;
     const sy = await api('sync.status').catch(() => null);
     if (sy) {
       const g = sy.google || {};
       const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 60 ? `${m} phút trước` : m < 2880 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`; };
       cards.push(h('div', { class: 'card' }, h('h2', {}, 'Máy chủ & sao lưu'),
         h('dl', { class: 'kv' },
-          h('dt', {}, 'Máy này'), h('dd', {}, `${sy.server_name}${sy.leader ? ' · đang trực' : ''}`),
+          h('dt', {}, 'Máy này'), h('dd', {}, `${sy.server_name}${sy.leader ? ' · đang trực' : ''}`, srvNote(sy.note)),
           h('dt', {}, 'Máy chủ khác'), h('dd', {}, sy.peers.length ? sy.peers.map(p => h('div', {},
-            `${p.alive ? '🟢' : '⚪'} ${p.name || p.id.slice(0, 8)} — ${p.alive ? 'đồng bộ qua ' + p.via : 'mất liên lạc ' + p.seen_s + ' giây'}`)) : 'Chưa có (1 máy chủ)'),
+            `${p.alive ? '🟢' : '⚪'} ${p.name || p.id.slice(0, 8)} — ${p.alive ? 'đồng bộ qua ' + p.via : 'mất liên lạc ' + p.seen_s + ' giây'}`, srvNote(p.note))) : 'Chưa có (1 máy chủ)'),
           h('dt', {}, 'Google Drive'), h('dd', {}, !g.configured ? 'Chưa cài (chạy google-drive.bat trên máy chủ)'
             : !g.enabled ? 'Đang tắt' : [
               h('div', {}, `Nhật ký: ${g.journal_up ? 'đưa lên ' + ago(g.journal_up) : 'chưa đưa lên'}${g.pending ? ` · còn ${g.pending} thay đổi chờ` : ' · đã đủ'}`),
