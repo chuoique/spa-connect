@@ -54,6 +54,10 @@ const EN = {
   'Tìm tên hoặc số điện thoại…': 'Search name or phone…', 'Lưu khách': 'Save customer', 'Khách mới': 'New customer',
   'Tên khách': 'Customer name', 'Số điện thoại': 'Phone number', '+ Thêm khách': '+ Add customer', 'Đang liệu trình': 'In treatment', 'Số tiền đặt': 'Paid', 'Số tiền dư': 'Balance', 'Liệu trình': 'Treatment',
   'Doanh thu': 'Revenue',
+  // lý do lỗi cập nhật máy chủ quầy
+  'chạy thử lỗi': 'test run failed', 'không tải được': 'could not download', 'biên dịch lỗi': 'build failed',
+  'CHỮ KÝ SAI - bỏ qua': 'BAD SIGNATURE - ignored', 'danh sách file sai': 'invalid file list',
+  'máy này chưa có khóa kiểm tra': 'this machine has no verification key',
   // bổ sung (rà soát 16/11/2026)
   ' giây': ' s', ' · danh sách hiện 500 hóa đơn gần nhất': ' · showing the latest 500 invoices', ' · đang trực': ' · on duty',
   ' · đã đủ': ' · complete', '(chưa có khách)': '(no customer)', '. Vẫn lưu?': '. Save anyway?', 'Biển hiệu ': 'Signboard ',
@@ -291,6 +295,18 @@ const RX = [
   [/^RAM gần đầy \(dùng (\d+)%\): hãy cắm thẻ nhớ$/, 'RAM almost full ($1% used): insert the memory card'],
   [/^TẠM DỪNG vì RAM gần đầy: cắm thẻ nhớ để chạy lại$/, 'PAUSED because RAM is almost full: insert the memory card to resume'],
   [/^Thẻ nhớ lỗi, đã tạo lại từ dữ liệu đang chạy$/, 'Memory card was damaged, rebuilt from the running data'],
+  // tự cập nhật máy chủ quầy
+  [/^Phiên bản máy chủ: (.+)$/, 'Server version: $1'],
+  [/^Đang tải bản cập nhật…$/, 'Downloading update…'],
+  [/^Đã tải bản (.*), chờ lúc rảnh để cập nhật$/, 'Update $1 downloaded, waiting for an idle moment to install'],
+  [/^Đang chuyển sang bản mới…$/, 'Switching to the new version…'],
+  [/^Đang kiểm tra bản mới…$/, 'Checking the new version…'],
+  [/^Đã cập nhật lên bản (.*)$/, 'Updated to version $1'],
+  [/^Bản cập nhật lỗi, đã quay về bản cũ$/, 'Update failed, rolled back to the previous version'],
+  [/^Bản cập nhật lỗi: (.*)$/, (m, a) => 'Update failed: ' + tr(a)],
+  [/^sai mã kiểm tra (.+)$/, 'checksum mismatch $1'], [/^không tải được (.+)$/, 'could not download $1'],
+  [/^Cài bản mới lỗi, vẫn dùng bản cũ$/, 'Installing the new version failed, still on the old one'],
+  [/^Chưa tải được bản cập nhật, sẽ thử lại sau 5 phút$/, 'Could not download the update yet, retrying in 5 minutes'],
 ];
 
 // Cụm từ trong câu ghép nhiều phần (chỉ dùng khi câu còn chữ tiếng Việt sau 2 bước trên). Dài trước, ngắn sau.
