@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.28';
+const APP_VERSION = 'Spa 0.29';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -405,6 +405,77 @@ async function vCustomers(el) {
       ['owner', 'reception'].includes(myRole()) && h('button', { class: 'add', onclick: () => customerEdit({}) }, '+ Thêm khách')), box));
   await load();
 }
+// Lịch sử chi tiết của khách - giống sheet "Chi tiết khách" cũ: mỗi buổi làm nhiều dòng dịch vụ,
+// dưỡng chất / sản phẩm đi kèm là dòng 0 đ, gói mua phát sinh theo ngày. Cũ nhất ở trên, mới nhất ở dưới (cuộn sẵn xuống cuối).
+function histTable(c) {
+  const box = h('div', { class: 'histwrap' }, h('div', { class: 'empty' }, 'Đang tải…'));
+  const fallback = () => box.replaceChildren(h('div', { class: 'list' }, (c.appointments || []).length ? c.appointments.map(a => h('div', { class: 'item' },
+    h('div', { class: 'l' }, dmy(a.start_at).slice(0, 5)), h('div', { class: 't' }, a.service_name || '—'), h('div', { class: 'r' }, chip(a.status)),
+    h('div', { class: 's' }, a.staff_name || ''))) : h('div', { class: 'empty' }, 'Chưa có')));
+  const vnd = n => n ? Math.round(n).toLocaleString('vi-VN') + ' đ' : '';
+  const dayKey = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  // ghi chú nhập từ dữ liệu cũ: "NV: ...; BS: ...; Dịch vụ: ...; Dưỡng chất/SP: A x1, B x2" / "Kèm: ..."
+  const parseNote = note => {
+    const o = { staff: '', doctor: '', svc: '', items: [], rest: [] };
+    for (const p of String(note || '').split('; ').filter(Boolean)) {
+      let m;
+      if ((m = p.match(/^NV: (.+)$/))) o.staff = m[1];
+      else if ((m = p.match(/^BS: (.+)$/))) o.doctor = m[1];
+      else if ((m = p.match(/^Dịch vụ: (.+)$/))) o.svc = m[1];
+      else if ((m = p.match(/^(?:Dưỡng chất\/SP|Kèm): (.+)$/))) for (const it of m[1].split(', ')) {
+        const q = it.match(/^(.*?)\s+x([\d.,]+)$/);
+        o.items.push(q ? { name: q[1], qty: q[2] } : { name: it, qty: '' });
+      } else o.rest.push(p);
+    }
+    return o;
+  };
+  api('customers.history', { id: c.id }, true).then(hs => {
+    const days = new Map();        // ngày -> { buy, rows[] }
+    const day = k => days.get(k) || (days.set(k, { buy: 0, rows: [], at: 0 }), days.get(k));
+    for (const b of hs.buys || []) { const d = day(dayKey(b.created_at)); d.buy += b.total || 0; d.at = d.at || b.created_at; }
+    for (const v of hs.visits || []) {
+      const d = day(dayKey(v.start_at)); d.at = d.at || v.start_at;
+      const n = parseNote(v.note);
+      d.rows.push({ at: v.start_at, code: v.svc_code || '', svc: v.svc_name || n.svc || '—', amount: v.amount, qty: v.qty,
+        staff: v.staff || n.staff, doctor: v.doctor || n.doctor,
+        note: [v.info, ...n.rest, v.status !== 'done' ? T(STATUS[v.status] || v.status) : ''].filter(Boolean).join(' · ') });
+      for (const it of n.items) d.rows.push({ at: v.start_at, code: '', svc: it.name, amount: 0, qty: it.qty, staff: '', doctor: '', note: '', item: true });
+    }
+    const keys = [...days.keys()].sort();
+    if (!keys.length) { box.replaceChildren(h('div', { class: 'empty' }, 'Chưa có')); return; }
+    const bal = hs.balance || {};
+    const totalBuy = (hs.buys || []).reduce((s, b) => s + (b.total || 0), 0);
+    const totalUse = (hs.visits || []).filter(v => v.status === 'done').reduce((s, v) => s + (v.amount || 0), 0);
+    const tr = [];
+    for (const k of keys) {
+      const d = days.get(k), [y, mo, dd] = k.split('-');
+      const date = `${dd}/${mo}/${y}`;
+      const rows = d.rows.length ? d.rows : [{ code: '', svc: '', amount: null, qty: '', staff: '', doctor: '', note: 'Mua gói' }];
+      rows.forEach((r, i) => tr.push(h('tr', { class: (i === 0 ? 'dfirst' : '') + (r.item ? ' kem' : '') },
+        h('td', { class: 'num buy' }, i === 0 ? vnd(d.buy) : ''),
+        h('td', {}, i === 0 ? date : ''),
+        h('td', {}, i === 0 && r.at ? hm(r.at) : ''),
+        h('td', { class: 'mono' }, r.code),
+        h('td', { class: 'svc' }, r.svc),
+        h('td', { class: 'num' }, r.amount != null ? (r.amount ? vnd(r.amount) : '0 đ') : ''),
+        h('td', { class: 'num' }, r.qty === '' || r.qty == null ? '' : String(r.qty).replace(/\.0$/, '')),
+        h('td', { class: 'num' }, ''),                      // số tiền còn lại từng buổi: chưa có dữ liệu (xem ghi chú dưới bảng)
+        h('td', {}, r.staff || ''), h('td', {}, r.doctor || ''), h('td', { class: 'note' }, r.note || ''))));
+    }
+    const scroller = h('div', { class: 'histscroll' }, h('table', { class: 'hist' },
+      h('thead', {}, h('tr', {}, ...['Gói mua phát sinh', 'Ngày', 'Giờ làm', 'Mã dịch vụ', 'Dịch vụ', 'Số tiền', 'Số lần làm', 'Số tiền còn lại', 'Nhân viên', 'Bác sĩ', 'Ghi chú'].map(t => h('th', {}, t)))),
+      h('tbody', {}, ...tr)));
+    box.replaceChildren(
+      h('div', { class: 'histsum' },
+        h('span', {}, 'Số dư hiện tại: ', h('b', {}, money(bal.balance || 0)), bal.sessions ? ` · còn ${bal.sessions} buổi` : ''),
+        h('span', {}, 'Tổng gói mua: ', h('b', {}, money(totalBuy))),
+        h('span', {}, 'Tổng đã dùng: ', h('b', {}, money(totalUse))),
+        h('span', {}, `${(hs.visits || []).length} dòng dịch vụ · ${keys.length} ngày`)),
+      scroller);
+    setTimeout(() => { scroller.scrollTop = scroller.scrollHeight; }, 0);   // mới nhất ở cuối: cuộn sẵn xuống
+  }, fallback);
+  return box;
+}
 async function customerDetail(id) {
   const c = await api('customers.get', { id });
   const can = ['owner', 'reception'].includes(myRole());
@@ -433,10 +504,8 @@ async function customerDetail(id) {
       can && h('button', { class: 'btn ghost', onclick: () => { close(); customerEdit(c); } }, 'Sửa'),
       ['owner', 'technician'].includes(myRole()) && h('button', { class: 'btn ghost', onclick: () => { close(); noteSheet(c.id); } }, 'Ghi chú liệu trình'),
       myRole() === 'owner' && h('button', { class: 'btn bad', onclick: () => { if (window.confirm(T('Xóa khách này?'))) api('customers.delete', { id: c.id }).then(() => { close(); go('customers'); }).catch(() => {}); } }, 'Xóa')),
-    h('h3', {}, 'Lịch sử'),
-    h('div', { class: 'list' }, (c.appointments || []).length ? c.appointments.map(a => h('div', { class: 'item' },
-      h('div', { class: 'l' }, dmy(a.start_at).slice(0, 5)), h('div', { class: 't' }, a.service_name || '—'), h('div', { class: 'r' }, chip(a.status)),
-      h('div', { class: 's' }, a.staff_name || ''))) : h('div', { class: 'empty' }, 'Chưa có')),
+    h('h3', {}, 'Lịch sử chi tiết'),
+    histTable(c),
     h('h3', {}, 'Ghi chú liệu trình'),
     h('div', { class: 'list' }, (c.notes || []).length ? c.notes.map(n => h('div', { class: 'item' },
       h('div', { class: 'l' }, dmy(n.created_at).slice(0, 5)), h('div', { class: 't', style: 'white-space:normal' }, n.body), h('div', { class: 'r' }),

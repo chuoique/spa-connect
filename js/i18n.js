@@ -54,6 +54,9 @@ const EN = {
   'Tìm tên hoặc số điện thoại…': 'Search name or phone…', 'Lưu khách': 'Save customer', 'Khách mới': 'New customer',
   'Tên khách': 'Customer name', 'Số điện thoại': 'Phone number', '+ Thêm khách': '+ Add customer', 'Đang liệu trình': 'In treatment', 'Số tiền đặt': 'Paid', 'Số tiền dư': 'Balance', 'Liệu trình': 'Treatment',
   'Doanh thu': 'Revenue',
+  'Lịch sử chi tiết': 'Detailed history', 'Gói mua phát sinh': 'Packages bought', 'Giờ làm': 'Time', 'Mã dịch vụ': 'Service code',
+  'Số tiền': 'Amount', 'Số lần làm': 'Sessions', 'Số tiền còn lại': 'Balance left', 'Bác sĩ': 'Doctor', 'Mua gói': 'Package purchase',
+  'Số dư hiện tại: ': 'Current balance: ', 'Tổng gói mua: ': 'Total bought: ', 'Tổng đã dùng: ': 'Total used: ',
   // lý do lỗi cập nhật máy chủ quầy
   'chạy thử lỗi': 'test run failed', 'không tải được': 'could not download', 'biên dịch lỗi': 'build failed',
   'CHỮ KÝ SAI - bỏ qua': 'BAD SIGNATURE - ignored', 'danh sách file sai': 'invalid file list',
@@ -298,6 +301,7 @@ const RX = [
   // tự cập nhật máy chủ quầy
   [/^Phiên bản máy chủ: (.+)$/, 'Server version: $1'],
   [/^Đang tải thêm… \((\d+) khách\)$/, 'Loading more… ($1 customers)'],
+  [/^(\d+) dòng dịch vụ · (\d+) ngày$/, '$1 service lines · $2 days'], [/^ · còn (\d+) buổi$/, ' · $1 sessions left'],
   [/^Chưa tải hết danh sách\.\s*$/, 'List not fully loaded. '],
   [/^Đang tải bản cập nhật…$/, 'Downloading update…'],
   [/^Đã tải bản (.*), chờ lúc rảnh để cập nhật$/, 'Update $1 downloaded, waiting for an idle moment to install'],
