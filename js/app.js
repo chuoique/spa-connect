@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.29';
+const APP_VERSION = 'Spa 0.30';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -435,6 +435,7 @@ function histTable(c) {
     for (const b of hs.buys || []) { const d = day(dayKey(b.created_at)); d.buy += b.total || 0; d.at = d.at || b.created_at; }
     for (const v of hs.visits || []) {
       const d = day(dayKey(v.start_at)); d.at = d.at || v.start_at;
+      if (v.remain != null) d.remain = v.remain;          // số tiền còn lại sau buổi (từ sheet cũ / sau này từ gói)
       const n = parseNote(v.note);
       d.rows.push({ at: v.start_at, code: v.svc_code || '', svc: v.svc_name || n.svc || '—', amount: v.amount, qty: v.qty,
         staff: v.staff || n.staff, doctor: v.doctor || n.doctor,
@@ -459,7 +460,7 @@ function histTable(c) {
         h('td', { class: 'svc' }, r.svc),
         h('td', { class: 'num' }, r.amount != null ? (r.amount ? vnd(r.amount) : '0 đ') : ''),
         h('td', { class: 'num' }, r.qty === '' || r.qty == null ? '' : String(r.qty).replace(/\.0$/, '')),
-        h('td', { class: 'num' }, ''),                      // số tiền còn lại từng buổi: chưa có dữ liệu (xem ghi chú dưới bảng)
+        h('td', { class: 'num rem' + (d.remain < 0 ? ' neg' : '') }, i === rows.length - 1 && d.remain != null ? (d.remain ? vnd(d.remain) : '0 đ') : ''),   // như sheet: ở dòng cuối của ngày
         h('td', {}, r.staff || ''), h('td', {}, r.doctor || ''), h('td', { class: 'note' }, r.note || ''))));
     }
     const scroller = h('div', { class: 'histscroll' }, h('table', { class: 'hist' },
