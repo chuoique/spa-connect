@@ -108,7 +108,7 @@ table.hist td.rem.neg{color:var(--bad)}
 table.hist td.svc{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 table.hist td.note{font-weight:600}
 table.hist td.mono{font:12px var(--mono)}
-/* Bảng khách hàng: Trạng thái | Tên | Số tiền đặt | Số tiền dư */
+/* Bảng khách hàng: Trạng thái | Mã KH | Họ tên | Số điện thoại | Tổng tiền mua */
 .crow{display:grid;grid-template-columns:48px 84px minmax(0,1fr) 140px 130px;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid var(--line);cursor:pointer}
 .crow:active{background:var(--soft)}
 .crow.chead{cursor:default;border-top:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);padding-top:4px;padding-bottom:6px}
@@ -121,16 +121,19 @@ table.hist td.mono{font:12px var(--mono)}
 .crow .num{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .crow .num.due{color:var(--brand);font-weight:600}
 .crow.chead .num{font-size:12px;white-space:normal;line-height:1.2}
-.crow .cc{font:13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crow .ph{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.crow .s .mob{display:none}                                   /* máy tính: mã + SĐT đã có cột riêng */
+.crow:not(.chead) .cc{font:13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .ph{font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}   /* SĐT quốc tế dài: xuống dòng */
+.crow .s .mob{display:none}                                   /* mã + SĐT đã có cột riêng (mọi khổ màn hình) */
 .crow:not(.chead) .nm .t{white-space:normal;overflow-wrap:anywhere}   /* họ tên dài: xuống dòng, không cắt */
 .crow .s .mob:not(:empty)+span::before{content:' · '}
-/* màn hẹp (điện thoại, máy tính bảng dọc): ẩn cột Mã KH + SĐT, hiện thành dòng nhỏ dưới họ tên */
-@media (max-width:760px){.crow{grid-template-columns:40px minmax(0,1fr) 110px}
-  .crow .cc,.crow .ph{display:none}.crow .s .mob{display:inline}}
-@media (max-width:420px){.crow{grid-template-columns:30px minmax(0,1fr) 92px;gap:6px;padding:8px 4px}
-  .crow .cav{width:28px;height:28px}.crow .num,.crow .t2{font-size:11px}.crow .t{font-size:13px}.crow .s{font-size:11px}.crow.chead{font-size:10.5px}.crow.chead .num{font-size:10.5px}}
+.crow.chead>div{line-height:1.2}
+/* điện thoại / máy tính bảng dọc: GIỮ ĐỦ 5 CỘT, thu nhỏ chữ + cột phụ */
+@media (max-width:760px){.crow{grid-template-columns:38px 56px minmax(0,1fr) 96px 86px;gap:6px;padding:8px 6px}
+  .crow:not(.chead) .cc{font-size:11.5px}.crow .ph,.crow .num{font-size:12px}.crow .t{font-size:14px}
+  .crow.chead{font-size:10.5px;letter-spacing:0}}
+@media (max-width:420px){.crow{grid-template-columns:30px 46px minmax(0,1fr) 78px 72px;gap:4px;padding:8px 3px}
+  .crow .cav{width:26px;height:26px}.crow:not(.chead) .cc{font-size:10.5px}.crow .ph,.crow .num{font-size:11px}
+  .crow .t{font-size:13px}.crow .s{font-size:11px}.crow.chead{font-size:9px}.crow.chead .num{font-size:9px}}
 .item:active{background:var(--soft)}
 .item .t{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .s{font-size:13px;color:var(--muted);grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
