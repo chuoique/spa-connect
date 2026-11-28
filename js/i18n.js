@@ -17,13 +17,13 @@ const EN = {
   'Thưởng': 'Bonuses', 'Thưởng của tôi': 'My bonuses', 'Hệ thống': 'System', 'Đặt lịch': 'Book', 'Thông tin': 'Profile',
   // ghép máy / đăng nhập
   'Điện thoại Android': 'Android phone', 'Máy tính Windows': 'Windows PC', 'Máy Mac': 'Mac',
-  'Ghép máy': 'Pair device', 'Đang tìm máy chủ và ghép máy…': 'Finding the server and pairing…', 'Ghép máy với spa': 'Pair with the spa',
+  'Ghép máy': 'Pair device', 'Đang tìm máy chủ và ghép máy…': 'Finding the server and pairing…', 'Ghép máy với Clinic': 'Pair with the clinic',
   'Mã ghép máy': 'Pairing code', 'Tên máy này': 'Device name', 'Tạo tài khoản quản trị': 'Create admin account',
   'Hai lần nhập mật khẩu không khớp': 'Passwords do not match', 'Đã tạo tài khoản quản trị': 'Admin account created',
   'Chào mừng!': 'Welcome!', 'Tên đăng nhập': 'Username', 'Tên hiển thị': 'Display name',
   'Mật khẩu (ít nhất 6 ký tự)': 'Password (at least 6 characters)', 'Nhập lại mật khẩu': 'Repeat password',
   'Đăng nhập': 'Log in', 'Mật khẩu': 'Password', 'Kết nối': 'Connection', 'Chẩn đoán': 'Diagnostics',
-  'Đang kết nối tới máy chủ spa…': 'Connecting to the spa server…', 'Gỡ ghép máy': 'Unpair device',
+  'Đang kết nối tới máy chủ Clinic…': 'Connecting to the clinic server…', 'Gỡ ghép máy': 'Unpair device',
   'Đổi mật khẩu': 'Change password', 'Mật khẩu mới cần ít nhất 6 ký tự': 'New password needs at least 6 characters',
   'Hai lần nhập mật khẩu mới không khớp': 'New passwords do not match', 'Đã đổi mật khẩu': 'Password changed',
   'Mật khẩu hiện tại (mật khẩu tạm)': 'Current (temporary) password', 'Mật khẩu mới': 'New password',
@@ -49,7 +49,7 @@ const EN = {
   'Thêm lịch hẹn': 'Add appointment', 'Hãy chọn khách': 'Please choose a customer', 'Đã lưu lịch hẹn': 'Appointment saved',
   'Lịch hẹn mới': 'New appointment', 'Sửa lịch hẹn': 'Edit appointment', 'Lịch hẹn của tôi': 'My appointments',
   'Hủy lịch này?': 'Cancel this appointment?', 'Yêu cầu thêm (nếu có)': 'Extra requests (optional)',
-  'Gửi yêu cầu đặt lịch': 'Send booking request', 'Đã gửi. Spa sẽ xác nhận sớm.': 'Sent. The spa will confirm soon.',
+  'Gửi yêu cầu đặt lịch': 'Send booking request', 'Đã gửi. Clinic sẽ xác nhận sớm.': 'Sent. The clinic will confirm soon.',
   // khách
   'Tìm tên hoặc số điện thoại…': 'Search name or phone…', 'Lưu khách': 'Save customer', 'Khách mới': 'New customer',
   'Tên khách': 'Customer name', 'Số điện thoại': 'Phone number', '+ Thêm khách': '+ Add customer', 'Đang liệu trình': 'In treatment', 'Số tiền đặt': 'Paid', 'Số tiền dư': 'Balance', 'Liệu trình': 'Treatment',
@@ -86,7 +86,7 @@ const EN = {
   'Đang bán': 'On sale', 'Đang có liệu trình': 'In treatment', 'Đang mở camera…': 'Opening camera…',
   'Điện, nước, vật tư, lương, thắp hương…': 'Electricity, water, supplies, wages, incense…', 'Đã dùng hết': 'Used up',
   'Đã mở gói': 'Package opened', 'Đã thu': 'Collected', 'Đêm xanh': 'Blue night',
-  'Đưa mã này cho lễ tân quét khi đến spa': 'Show this code to reception when you arrive', 'Để trống nếu không đổi': 'Leave blank to keep unchanged',
+  'Đưa mã này cho lễ tân quét khi đến Clinic': 'Show this code to reception when you arrive', 'Để trống nếu không đổi': 'Leave blank to keep unchanged',
   'đưa lên ': 'uploaded ', 'đồng bộ qua ': 'synced via ', 'Ống, Lọ, Miếng…': 'Tube, Jar, Piece…',
   'Không có khách đang liệu trình': 'No customers in treatment',
   'In thẻ thành viên': 'Print member card', 'Phân loại': 'Category', 'Đến lần đầu': 'First visit',
@@ -103,10 +103,10 @@ const EN = {
   // hóa đơn
   '+ Hóa đơn mới': '+ New invoice', 'Khách lẻ': 'Walk-in', 'Nợ lại': 'Debt', 'Nguồn khách': 'Customer source',
   'Mã khách hàng': 'Customer code',
-  'Kết nối với spa': 'Connect to the spa', 'Kết nối': 'Connect', 'Đang tìm máy chủ và kết nối…': 'Finding the server and connecting…',
+  'Kết nối với Clinic': 'Connect to the clinic', 'Kết nối': 'Connect', 'Đang tìm máy chủ và kết nối…': 'Finding the server and connecting…',
   'Mỗi máy chỉ cần kết nối một lần. Chọn cách tiện nhất:': 'Each device connects only once. Pick the easiest way:',
   '📷 Quét mã QR': '📷 Scan QR code', '🔳 Hiện mã cho lễ tân quét': '🔳 Show my code to reception', 'Gõ mã (12 ký tự)': 'Type a code (12 characters)',
-  'Quét mã QR của lễ tân': "Scan reception's QR code", 'Không phải mã kết nối của spa': 'Not a spa connection code',
+  'Quét mã QR của lễ tân': "Scan reception's QR code", 'Không phải mã kết nối của Clinic': 'Not a clinic connection code',
   '📲 Cài app vào màn hình chính': '📲 Add the app to your Home Screen',
   'Bấm nút Chia sẻ ': 'Tap the Share button ', ' của Safari (ở thanh dưới, hoặc trong nút ⋯)': ' in Safari (bottom bar, or inside the ⋯ button)',
   'Chọn "Thêm vào MH chính" (kéo xuống nếu chưa thấy)': 'Choose "Add to Home Screen" (scroll down if needed)',
@@ -179,22 +179,22 @@ const EN = {
     'Deleted data is never lost: it is only marked as deleted on every server and on Google Drive. Restoring syncs to all servers.',
   // hệ thống
   ' ✅ máy này đã tin chứng chỉ': ' ✅ this device trusts the certificate', ' ⚠ chưa tin (hoặc không cùng mạng)': ' ⚠ not trusted (or not on the same network)',
-  ' ⚠ không kiểm tra được': ' ⚠ could not check', '⬇ Tải chứng chỉ của spa': '⬇ Download the spa certificate',
+  ' ⚠ không kiểm tra được': ' ⚠ could not check', '⬇ Tải chứng chỉ của Clinic': '⬇ Download the clinic certificate',
   'Đã tải spa-noi-bo.crt (thư mục Tải xuống) - mở file để cài': 'Downloaded spa-noi-bo.crt (Downloads folder) - open it to install',
   'Thử cắt / bật nội bộ': 'Toggle local path', 'Thử cắt P2P': 'Drop P2P', 'Thử hỏng kênh': 'Break channel', 'Bật lại kênh': 'Restore channel',
-  'Mạng nội bộ của spa': 'Spa local network', 'Đã thêm': 'Added', 'Địa chỉ nội bộ dạng 192.168.x.x': 'Local address like 192.168.x.x',
+  'Mạng nội bộ của Clinic': 'Clinic local network', 'Đã thêm': 'Added', 'Địa chỉ nội bộ dạng 192.168.x.x': 'Local address like 192.168.x.x',
   'Đang tìm…': 'Searching…', 'Tìm ngay': 'Search now', 'Chưa biết địa chỉ máy chủ nội bộ.': 'Local server address unknown.',
   'Máy này': 'This device', 'Gỡ ghép máy này': 'Unpair this device', 'Doanh nghiệp': 'Business', 'Tên doanh nghiệp': 'Business name',
   'Mã số thuế': 'Tax code', 'Đã lưu thông tin doanh nghiệp': 'Business details saved', 'Lưu thông tin doanh nghiệp': 'Save business details',
-  'Máy chủ': 'Server', 'Mã spa': 'Spa code', 'Chạy được': 'Uptime', 'Địa chỉ nội bộ': 'Local addresses', 'Kênh Internet': 'Internet channels',
-  'Dữ liệu': 'Data', 'Máy đang kết nối': 'Connected devices', 'Tên spa': 'Spa name', 'Lưu tên spa': 'Save spa name',
+  'Máy chủ': 'Server', 'Mã Clinic': 'Clinic code', 'Chạy được': 'Uptime', 'Địa chỉ nội bộ': 'Local addresses', 'Kênh Internet': 'Internet channels',
+  'Dữ liệu': 'Data', 'Máy đang kết nối': 'Connected devices', 'Tên Clinic': 'Clinic name', 'Lưu tên Clinic': 'Save clinic name',
   'Máy chủ & sao lưu': 'Servers & backup', 'Máy chủ khác': 'Other servers', 'Chưa có (1 máy chủ)': 'None (1 server)',
   'Chưa cài (chạy google-drive.bat trên máy chủ)': 'Not set up (run google-drive.bat on the server)', 'Đang tắt': 'Off',
   'Nhật ký kỹ thuật': 'Technical log', 'Đã gỡ ghép máy.': 'Device unpaired.', 'Giao diện': 'Theme', 'Ngôn ngữ': 'Language',
-  'Lần đầu dùng mạng nội bộ, mỗi máy cần cài chứng chỉ của spa một lần (ở spa, cùng mạng với máy chủ). Chưa cài thì app vẫn chạy qua Internet.':
-    'To use the local network, each device installs the spa certificate once (at the spa, on the same network as the server). Without it the app still works over the Internet.',
-  'Thêm máy chủ: cài bản đóng gói trên máy mới bằng dữ liệu sao lưu của spa — các máy tự tìm nhau (cùng mạng nội bộ hoặc qua Internet) và đồng bộ liên tục. Một máy hỏng, máy còn lại vẫn phục vụ đầy đủ.':
-    'Add a server: install the package on a new machine using the spa backup — servers find each other (local network or Internet) and sync continuously. If one fails, the others keep serving.',
+  'Lần đầu dùng mạng nội bộ, mỗi máy cần cài chứng chỉ của Clinic một lần (ở Clinic, cùng mạng với máy chủ). Chưa cài thì app vẫn chạy qua Internet.':
+    'To use the local network, each device installs the clinic certificate once (at the clinic, on the same network as the server). Without it the app still works over the Internet.',
+  'Thêm máy chủ: cài bản đóng gói trên máy mới bằng dữ liệu sao lưu của Clinic — các máy tự tìm nhau (cùng mạng nội bộ hoặc qua Internet) và đồng bộ liên tục. Một máy hỏng, máy còn lại vẫn phục vụ đầy đủ.':
+    'Add a server: install the package on a new machine using the clinic backup — servers find each other (local network or Internet) and sync continuously. If one fails, the others keep serving.',
   // đường kết nối (conn.js)
   'Mạng nội bộ': 'Local network', 'Đang kết nối': 'Connecting', 'Mất kết nối': 'Disconnected',
   '(chưa có)': '(none)', 'Chưa kết nối': 'Not connected', 'Chưa kết nối được máy chủ': 'Could not connect to the server yet',
@@ -207,7 +207,7 @@ const EN = {
   'chưa thấy nội bộ sau 1,5 s': 'no local server after 1.5 s', 'có mạng trở lại': 'network is back', 'cắt thử nội bộ': 'local path cut (test)',
   'dự phòng': 'standby', 'ghép máy': 'pairing', 'hết 20 giây, đục lỗ không được': '20 s passed, hole punching failed',
   'không có kênh để gửi lời mời': 'no channel to send the invitation', 'không nối được, đang thử lại…': 'could not connect, retrying…',
-  'không thấy (chưa ở spa, hoặc chưa cài chứng chỉ)': 'not found (not at the spa, or certificate not installed)',
+  'không thấy (chưa ở Clinic, hoặc chưa cài chứng chỉ)': 'not found (not at the clinic, or certificate not installed)',
   'không thấy máy chủ nội bộ': 'no local server found', 'không trả lời': 'no reply', 'kênh P2P đóng': 'P2P channel closed',
   'kênh không trả lời': 'channel not replying', 'kênh đang dùng rớt': 'active channel dropped', 'máy chủ không trả lời': 'server did not reply',
   'mất kết nối, đang thử lại…': 'disconnected, retrying…', 'mất kết nối, đang tìm lại…': 'disconnected, searching again…',
@@ -218,7 +218,7 @@ const EN = {
   'chưa đăng nhập': 'not logged in', 'Khách lẻ': 'Walk-in', ' (máy này)': ' (this device)',
   'Mỗi người một tài khoản riêng. Khách hàng cũng có thể có tài khoản để tự đặt lịch.': 'One account per person. Customers can also have accounts to book by themselves.',
   'Nhân viên nhập từ dữ liệu cũ chưa có mật khẩu: bấm vào để đặt mật khẩu khi người đó cần dùng app.': 'Staff imported from old data have no password yet: tap to set one when they need the app.',
-  'Trên máy mới: mở app Spa → nhập mã này. Mã chỉ dùng được một lần.': 'On the new device: open the Spa app → enter this code. It works only once.',
+  'Trên máy mới: mở app Clinic → nhập mã này. Mã chỉ dùng được một lần.': 'On the new device: open the clinic app → enter this code. It works only once.',
   'Nhân sự': 'Staff', 'Mỗi người một tài khoản riêng.': 'One account per person.',
   'Tài khoản khách hàng: khách tự đặt lịch, xem lịch và điểm của mình trên app.': 'Customer accounts: customers book, see their appointments and points in the app.',
   'Chưa có tài khoản khách hàng': 'No customer accounts yet', 'Chưa có tài khoản công ty': 'No company accounts yet', 'Công ty': 'Company',
@@ -232,19 +232,19 @@ const EN = {
   'Chưa có khoản nào': 'No entries yet', 'Chưa có thiết bị': 'No devices yet', 'Chưa có lịch hẹn': 'No appointments yet',
   'iPhone/iPad: bấm "tải qua Safari" → Cho phép → Cài đặt → "Đã tải về hồ sơ" → Cài đặt → rồi Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận → bật "Spa - chung chi goc…".':
     'iPhone/iPad: tap "download in Safari" → Allow → Settings → "Profile Downloaded" → Install → then General → About → Certificate Trust Settings → turn on "Spa - chung chi goc…".',
-  'Android: bấm "Tải chứng chỉ của spa" → Cài đặt → Bảo mật → Mã hóa & thông tin xác thực → Cài đặt chứng chỉ → Chứng chỉ CA → chọn file spa-noi-bo.crt (trong Tải xuống) → Vẫn cài đặt.':
-    'Android: tap "Download the spa certificate" → Settings → Security → Encryption & credentials → Install a certificate → CA certificate → choose spa-noi-bo.crt (in Downloads) → Install anyway.',
-  'Windows: bấm "Tải chứng chỉ của spa" (file spa-noi-bo.crt vào thư mục Tải xuống, hoặc trên chính máy chủ mở data\\certs\\ca.crt) → mở file → "Install Certificate" (Cài đặt chứng chỉ) → Current User → KHÔNG để "Automatically select…", chọn "Place all certificates in the following store" (Đặt tất cả chứng chỉ vào kho sau) → Browse → chọn đúng "Trusted Root Certification Authorities" (Tổ chức cấp chứng chỉ GỐC đáng tin cậy — không phải "trung gian") → OK → Next → Finish → Windows hỏi "Do you want to install this certificate?" → Yes. Rồi đóng hẳn app / trình duyệt và mở lại.':
-    'Windows: click "Download the spa certificate" (spa-noi-bo.crt goes to Downloads; on the server itself open data\\certs\\ca.crt) → open the file → "Install Certificate" → Current User → do NOT keep "Automatically select…", choose "Place all certificates in the following store" → Browse → pick "Trusted Root Certification Authorities" (not "Intermediate") → OK → Next → Finish → Windows asks "Do you want to install this certificate?" → Yes. Then fully close and reopen the app / browser.',
-  'Mac: bấm "Tải chứng chỉ của spa" → mở file (Keychain Access, chọn "login") → bấm đúp "Spa - chung chi goc" → Trust → "When using this certificate": Always Trust → đóng, nhập mật khẩu máy. Rồi mở lại trình duyệt.':
-    'Mac: click "Download the spa certificate" → open the file (Keychain Access, "login") → double-click "Spa - chung chi goc" → Trust → "When using this certificate": Always Trust → close, enter your Mac password. Then reopen the browser.',
+  'Android: bấm "Tải chứng chỉ của Clinic" → Cài đặt → Bảo mật → Mã hóa & thông tin xác thực → Cài đặt chứng chỉ → Chứng chỉ CA → chọn file spa-noi-bo.crt (trong Tải xuống) → Vẫn cài đặt.':
+    'Android: tap "Download the clinic certificate" → Settings → Security → Encryption & credentials → Install a certificate → CA certificate → choose spa-noi-bo.crt (in Downloads) → Install anyway.',
+  'Windows: bấm "Tải chứng chỉ của Clinic" (file spa-noi-bo.crt vào thư mục Tải xuống, hoặc trên chính máy chủ mở data\\certs\\ca.crt) → mở file → "Install Certificate" (Cài đặt chứng chỉ) → Current User → KHÔNG để "Automatically select…", chọn "Place all certificates in the following store" (Đặt tất cả chứng chỉ vào kho sau) → Browse → chọn đúng "Trusted Root Certification Authorities" (Tổ chức cấp chứng chỉ GỐC đáng tin cậy — không phải "trung gian") → OK → Next → Finish → Windows hỏi "Do you want to install this certificate?" → Yes. Rồi đóng hẳn app / trình duyệt và mở lại.':
+    'Windows: click "Download the clinic certificate" (spa-noi-bo.crt goes to Downloads; on the server itself open data\\certs\\ca.crt) → open the file → "Install Certificate" → Current User → do NOT keep "Automatically select…", choose "Place all certificates in the following store" → Browse → pick "Trusted Root Certification Authorities" (not "Intermediate") → OK → Next → Finish → Windows asks "Do you want to install this certificate?" → Yes. Then fully close and reopen the app / browser.',
+  'Mac: bấm "Tải chứng chỉ của Clinic" → mở file (Keychain Access, chọn "login") → bấm đúp "Spa - chung chi goc" → Trust → "When using this certificate": Always Trust → đóng, nhập mật khẩu máy. Rồi mở lại trình duyệt.':
+    'Mac: click "Download the clinic certificate" → open the file (Keychain Access, "login") → double-click "Spa - chung chi goc" → Trust → "When using this certificate": Always Trust → close, enter your Mac password. Then reopen the browser.',
   'Tải file chứng chỉ rồi cài vào mục "chứng chỉ gốc tin cậy" của máy.': 'Download the certificate file and install it as a "trusted root certificate" on this device.',
   'Không mở được camera: ': 'Could not open the camera: ', '. Kiểm tra quyền camera trong Cài đặt.': '. Check camera permission in Settings.',
   'Quét bằng camera cần bản app https (app cài từ GitHub, hoặc https://IP:8443)': 'Camera scanning needs the https app (installed from GitHub, or https://IP:8443)',
   'Kênh Internet chưa dùng (đang ưu tiên nội bộ)': 'Internet channels not in use (local network preferred)',
   'tải qua Safari': 'download in Safari', 'Đang tạo khóa ghép máy…': 'Creating pairing key…',
   // thông báo của máy chủ
-  'Máy này không được ghép bằng mã khởi tạo': 'This device was not paired with the setup code', 'Spa đã có tài khoản chủ': 'The spa already has an owner account',
+  'Máy này không được ghép bằng mã khởi tạo': 'This device was not paired with the setup code', 'Clinic đã có tài khoản chủ': 'The clinic already has an owner account',
   'Tên đăng nhập cần ít nhất 3 ký tự': 'Username needs at least 3 characters', 'Mật khẩu cần ít nhất 6 ký tự': 'Password needs at least 6 characters',
   'Máy này được ghép cho khách hàng, không đăng nhập tài khoản nhân viên được': 'This device is paired for a customer; staff accounts cannot log in here',
   'Sai tên đăng nhập hoặc mật khẩu': 'Wrong username or password', 'Mật khẩu cũ không đúng': 'Current password is wrong',

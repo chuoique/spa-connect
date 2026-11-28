@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.41';
+const APP_VERSION = 'Clinic 0.42';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -184,12 +184,12 @@ function screenPair(msg) {
   const typed = h('details', { class: 'typed', open: !!fromLink || undefined }, h('summary', {}, 'Gõ mã (12 ký tự)'),
     h('div', { style: 'display:grid;gap:10px;margin-top:10px' }, field('Mã ghép máy', code), field('Tên máy này', name), btn));
   $('#app').replaceChildren(h('div', { class: 'wrap center' }, h('div', { class: 'card', style: 'display:grid;gap:12px' },
-    LOGO(), h('h1', {}, 'Kết nối với spa'),
+    LOGO(), h('h1', {}, 'Kết nối với Clinic'),
     installBox(),
     h('p', { class: 'muted small' }, 'Mỗi máy chỉ cần kết nối một lần. Chọn cách tiện nhất:'),
     h('button', { class: 'btn', onclick: () => qrCamera('Quét mã QR của lễ tân', txt => {
       const c = pairCodeFrom(txt);
-      if (!c) return toast('Không phải mã kết nối của spa', true);
+      if (!c) return toast('Không phải mã kết nối của Clinic', true);
       code.value = c; typed.open = true; pairNow();
     }) }, '📷 Quét mã QR'),
     h('button', { class: 'btn ghost', onclick: () => showMyCode(name.value.trim()) }, '🔳 Hiện mã cho lễ tân quét'),
@@ -280,14 +280,14 @@ function screenLogin() {
   btn.onclick = () => busy(btn, api('auth.login', { username: un.value.trim(), password: pw.value }).then(u => { S.me = u; screenMain(); }).catch(() => {}));
   pw.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
   $('#app').replaceChildren(h('div', { class: 'wrap center' }, h('div', { class: 'card' },
-    LOGO(), h('h1', {}, S.welcome ? S.welcome.spa_name : 'Spa'), h('p', { class: 'muted small' }, `Máy: ${S.welcome ? S.welcome.dev_name : ''}`),
+    LOGO(), h('h1', {}, S.welcome ? S.welcome.spa_name : 'Clinic'), h('p', { class: 'muted small' }, `Máy: ${S.welcome ? S.welcome.dev_name : ''}`),
     field('Tên đăng nhập', un), field('Mật khẩu', pw), btn,
     h('div', { class: 'row between' }, connBadge(), h('button', { class: 'btn ghost small', onclick: () => sheet('Kết nối', diagPanel()) }, 'Chẩn đoán')))));
 }
 function screenConnecting() {
   const d = Conn.diag();
   $('#app').replaceChildren(h('div', { class: 'wrap center' }, h('div', { class: 'card' },
-    LOGO(), h('h2', {}, 'Đang kết nối tới máy chủ spa…'),
+    LOGO(), h('h2', {}, 'Đang kết nối tới máy chủ Clinic…'),
     h('p', { class: 'muted small', id: 'cstate' }, `Nội bộ: ${d.lan.state}`),
     h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onclick: () => sheet('Kết nối', diagPanel()) }, 'Chẩn đoán'),
       h('button', { class: 'btn bad small', onclick: unpair }, 'Gỡ ghép máy')))));
@@ -337,7 +337,7 @@ function screenMain() {
   $('#app').replaceChildren(
     h('header', { class: 'top' }, h('div', { class: 'in' },
       h('img', { class: 'hlogo', src: 'logo-mnd.png', alt: 'MND' }),
-      h('div', { class: 'grow' }, h('div', { class: 'spa' }, S.welcome ? S.welcome.spa_name : 'Spa'),
+      h('div', { class: 'grow' }, h('div', { class: 'spa' }, S.welcome ? S.welcome.spa_name : 'Clinic'),
         h('div', { class: 'who' }, `${S.me.display_name || S.me.username} · ${T(ROLE[S.me.role] || S.me.role)}`)),
       h('div', { class: 'flags' }, ['vi', 'en'].map(l => h('button', {
         class: 'flag' + (I18N.lang === l ? ' on' : ''), title: l === 'vi' ? 'Tiếng Việt' : 'English', 'aria-label': l === 'vi' ? 'Tiếng Việt' : 'English',
@@ -937,7 +937,7 @@ async function vDevices(el) {
     const tm = setInterval(() => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); left.textContent = T(s ? `Hết hạn sau ${Math.floor(s / 60)}:${pad(s % 60)}` : 'Đã hết hạn'); if (!s) clearInterval(tm); }, 1000);
     sheet(purpose === 'customer' ? 'Mã ghép máy cho khách' : 'Mã ghép máy nhân viên', h('div', { style: 'display:grid;gap:10px;text-align:center' },
       h('div', { class: 'big', style: 'font-size:30px' }, r.code), left,
-      h('p', { class: 'small muted' }, 'Trên máy mới: mở app Spa → nhập mã này. Mã chỉ dùng được một lần.')));
+      h('p', { class: 'small muted' }, 'Trên máy mới: mở app Clinic → nhập mã này. Mã chỉ dùng được một lần.')));
   }).catch(() => {});
   el.replaceChildren(h('div', { class: 'card' },
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => code('staff') }, '+ Ghép máy nhân viên'), h('button', { class: 'btn ghost', onclick: () => code('customer') }, '+ Ghép máy khách'),
@@ -992,14 +992,14 @@ async function vBook(el) {
   const d = h('input', { type: 'date', value: dateVal(Date.now() + 86400000) }), t = h('input', { type: 'time', value: '10:00', step: 900 });
   const note = h('textarea', { placeholder: 'Yêu cầu thêm (nếu có)' });
   const btn = h('button', { class: 'btn' }, 'Gửi yêu cầu đặt lịch');
-  btn.onclick = () => busy(btn, api('my.book', { service_id: sv.value, start_at: fromInputs(d.value, t.value), note: note.value }).then(() => { toast('Đã gửi. Spa sẽ xác nhận sớm.'); go('my'); }).catch(() => {}));
+  btn.onclick = () => busy(btn, api('my.book', { service_id: sv.value, start_at: fromInputs(d.value, t.value), note: note.value }).then(() => { toast('Đã gửi. Clinic sẽ xác nhận sớm.'); go('my'); }).catch(() => {}));
   el.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Đặt lịch'), field('Dịch vụ', sv),
     h('div', { class: 'row' }, h('div', { class: 'grow' }, field('Ngày', d)), h('div', { class: 'grow' }, field('Giờ', t))), field('Ghi chú', note), btn));
 }
 async function vProfile(el) {
   const p = await api('my.profile');
   el.replaceChildren(h('div', { class: 'card' }, h('h2', {}, p.name),
-    p.code && h('div', { class: 'qr' }, qrImg(p.code), h('div', { class: 'big' }, p.code), h('p', { class: 'small muted' }, 'Đưa mã này cho lễ tân quét khi đến spa')),
+    p.code && h('div', { class: 'qr' }, qrImg(p.code), h('div', { class: 'big' }, p.code), h('p', { class: 'small muted' }, 'Đưa mã này cho lễ tân quét khi đến Clinic')),
     h('div', { class: 'stats' }, h('div', { class: 'stat' }, 'Điểm tích lũy', h('b', {}, p.points || 0))),
     h('dl', { class: 'kv' }, h('dt', {}, 'Điện thoại'), h('dd', {}, p.phone || '—'), h('dt', {}, 'Email'), h('dd', {}, p.email || '—'))));
 }
@@ -1326,11 +1326,11 @@ async function vSystem(el) {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     toast('Đã tải spa-noi-bo.crt (thư mục Tải xuống) - mở file để cài');
-  }).catch(() => {})) }, '⬇ Tải chứng chỉ của spa');
+  }).catch(() => {})) }, '⬇ Tải chứng chỉ của Clinic');
   const certSteps = isIOS ? 'iPhone/iPad: bấm "tải qua Safari" → Cho phép → Cài đặt → "Đã tải về hồ sơ" → Cài đặt → rồi Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận → bật "Spa - chung chi goc…".'
-    : isAndroid ? 'Android: bấm "Tải chứng chỉ của spa" → Cài đặt → Bảo mật → Mã hóa & thông tin xác thực → Cài đặt chứng chỉ → Chứng chỉ CA → chọn file spa-noi-bo.crt (trong Tải xuống) → Vẫn cài đặt.'
-    : isWin ? 'Windows: bấm "Tải chứng chỉ của spa" (file spa-noi-bo.crt vào thư mục Tải xuống, hoặc trên chính máy chủ mở data\\certs\\ca.crt) → mở file → "Install Certificate" (Cài đặt chứng chỉ) → Current User → KHÔNG để "Automatically select…", chọn "Place all certificates in the following store" (Đặt tất cả chứng chỉ vào kho sau) → Browse → chọn đúng "Trusted Root Certification Authorities" (Tổ chức cấp chứng chỉ GỐC đáng tin cậy — không phải "trung gian") → OK → Next → Finish → Windows hỏi "Do you want to install this certificate?" → Yes. Rồi đóng hẳn app / trình duyệt và mở lại.'
-    : isMac ? 'Mac: bấm "Tải chứng chỉ của spa" → mở file (Keychain Access, chọn "login") → bấm đúp "Spa - chung chi goc" → Trust → "When using this certificate": Always Trust → đóng, nhập mật khẩu máy. Rồi mở lại trình duyệt.'
+    : isAndroid ? 'Android: bấm "Tải chứng chỉ của Clinic" → Cài đặt → Bảo mật → Mã hóa & thông tin xác thực → Cài đặt chứng chỉ → Chứng chỉ CA → chọn file spa-noi-bo.crt (trong Tải xuống) → Vẫn cài đặt.'
+    : isWin ? 'Windows: bấm "Tải chứng chỉ của Clinic" (file spa-noi-bo.crt vào thư mục Tải xuống, hoặc trên chính máy chủ mở data\\certs\\ca.crt) → mở file → "Install Certificate" (Cài đặt chứng chỉ) → Current User → KHÔNG để "Automatically select…", chọn "Place all certificates in the following store" (Đặt tất cả chứng chỉ vào kho sau) → Browse → chọn đúng "Trusted Root Certification Authorities" (Tổ chức cấp chứng chỉ GỐC đáng tin cậy — không phải "trung gian") → OK → Next → Finish → Windows hỏi "Do you want to install this certificate?" → Yes. Rồi đóng hẳn app / trình duyệt và mở lại.'
+    : isMac ? 'Mac: bấm "Tải chứng chỉ của Clinic" → mở file (Keychain Access, chọn "login") → bấm đúp "Spa - chung chi goc" → Trust → "When using this certificate": Always Trust → đóng, nhập mật khẩu máy. Rồi mở lại trình duyệt.'
     : 'Tải file chứng chỉ rồi cài vào mục "chứng chỉ gốc tin cậy" của máy.';
   // 2 mục kỹ thuật: thu gọn (bấm tam giác mới mở), đặt dưới mục Máy chủ
   const techCards = [
@@ -1339,11 +1339,11 @@ async function vSystem(el) {
         h('button', { class: 'btn ghost small', onclick: () => Conn.cutP2P() }, 'Thử cắt P2P'),
         h('button', { class: 'btn ghost small', onclick: () => Conn.killChannel() }, 'Thử hỏng kênh'),
         h('button', { class: 'btn ghost small', onclick: () => Conn.reviveChannel() }, 'Bật lại kênh'))),
-    h('details', { class: 'card' }, h('summary', {}, T('Mạng nội bộ của spa')),
+    h('details', { class: 'card' }, h('summary', {}, T('Mạng nội bộ của Clinic')),
       h('p', { class: 'small muted' }, knownLan.length ? `Địa chỉ đã biết: ${knownLan.join(', ')}` : 'Chưa biết địa chỉ máy chủ nội bộ.'),
       h('div', { class: 'row' }, h('div', { class: 'grow' }, lanIn), h('button', { class: 'btn ghost small', onclick: () => { if (Conn.addLan(lanIn.value.trim())) { toast('Đã thêm'); go('system'); } else toast('Địa chỉ nội bộ dạng 192.168.x.x', true); } }, 'Thêm'),
         h('button', { class: 'btn ghost small', onclick: () => { Conn.findLan(); toast('Đang tìm…'); } }, 'Tìm ngay')),
-      h('p', { class: 'small muted' }, 'Lần đầu dùng mạng nội bộ, mỗi máy cần cài chứng chỉ của spa một lần (ở spa, cùng mạng với máy chủ). Chưa cài thì app vẫn chạy qua Internet.'),
+      h('p', { class: 'small muted' }, 'Lần đầu dùng mạng nội bộ, mỗi máy cần cài chứng chỉ của Clinic một lần (ở Clinic, cùng mạng với máy chủ). Chưa cài thì app vẫn chạy qua Internet.'),
       !isIOS && h('div', { class: 'row' }, certBtn),
       h('div', { style: 'display:grid;gap:6px' }, certRows.length ? certRows : h('div', { class: 'small' }, 'Chưa biết địa chỉ máy chủ nội bộ.')),
       h('p', { class: 'small muted' }, certSteps)),
@@ -1386,14 +1386,14 @@ async function vSystem(el) {
     if (st) {
       const name = h('input', { value: st.spa_name });
       cards.push(h('div', { class: 'card' }, h('h2', {}, 'Máy chủ'),
-        h('dl', { class: 'kv' }, h('dt', {}, 'Mã spa'), h('dd', { class: 'mono' }, st.spa_code), h('dt', {}, 'Máy chủ'), h('dd', {}, st.server_name),
+        h('dl', { class: 'kv' }, h('dt', {}, 'Mã Clinic'), h('dd', { class: 'mono' }, st.spa_code), h('dt', {}, 'Máy chủ'), h('dd', {}, st.server_name),
           h('dt', {}, 'Chạy được'), h('dd', {}, `${Math.floor(st.uptime_s / 3600)} giờ ${Math.floor(st.uptime_s % 3600 / 60)} phút`),
           h('dt', {}, 'Địa chỉ nội bộ'), h('dd', {}, (st.lan || []).join(', ') || '—'),
           h('dt', {}, 'Kênh Internet'), h('dd', {}, st.channels.map(c => `${c.name}${c.up ? '' : '✕'}`).join(', ')),
           h('dt', {}, 'Dữ liệu'), h('dd', {}, `${st.counts.customers} khách · ${st.counts.appointments} lịch · ${st.counts.invoices} hóa đơn · ${st.counts.users} tài khoản · ${st.counts.devices} máy`),
           h('dt', {}, 'Máy đang kết nối'), h('dd', {}, st.sessions.map(s => `${s.dev_name}${s.user ? ' (' + s.user + ')' : ''}: ${s.lan ? 'nội bộ' : s.p2p ? 'P2P' : s.via}`).join('; ') || '—')),
-        field('Tên spa', name),
-        h('button', { class: 'btn ghost', onclick: () => api('settings.save', { spa_name: name.value.trim() }).then(() => { toast('Đã lưu'); if (S.welcome) S.welcome.spa_name = name.value.trim(); }).catch(() => {}) }, 'Lưu tên spa')));
+        field('Tên Clinic', name),
+        h('button', { class: 'btn ghost', onclick: () => api('settings.save', { spa_name: name.value.trim() }).then(() => { toast('Đã lưu'); if (S.welcome) S.welcome.spa_name = name.value.trim(); }).catch(() => {}) }, 'Lưu tên Clinic')));
     }
     // Nhiều máy chủ + sao lưu Google Drive
     // Ghi chú tình trạng máy chủ tự báo (Pi: chạy bằng RAM / thẻ nhớ / tạm dừng vì RAM gần đầy). "!" đầu = cảnh báo đỏ
@@ -1415,7 +1415,7 @@ async function vSystem(el) {
               h('div', {}, `Nhật ký: ${g.journal_up ? 'đưa lên ' + ago(g.journal_up) : 'chưa đưa lên'}${g.pending ? ` · còn ${g.pending} thay đổi chờ` : ' · đã đủ'}`),
               h('div', {}, `Ảnh chụp toàn bộ: mỗi ${g.every_h} giờ · lần cuối ${g.last ? ago(g.last) : 'chưa có'}`),
               g.error && h('div', { style: 'color:var(--bad)' }, '⚠ ' + g.error)])),
-        h('p', { class: 'small muted' }, 'Thêm máy chủ: cài bản đóng gói trên máy mới bằng dữ liệu sao lưu của spa — các máy tự tìm nhau (cùng mạng nội bộ hoặc qua Internet) và đồng bộ liên tục. Một máy hỏng, máy còn lại vẫn phục vụ đầy đủ.'),
+        h('p', { class: 'small muted' }, 'Thêm máy chủ: cài bản đóng gói trên máy mới bằng dữ liệu sao lưu của Clinic — các máy tự tìm nhau (cùng mạng nội bộ hoặc qua Internet) và đồng bộ liên tục. Một máy hỏng, máy còn lại vẫn phục vụ đầy đủ.'),
         S.me.role === 'sysadmin' && h('button', { class: 'btn ghost', onclick: trashSheet }, '🗑 Thùng rác (dữ liệu đã xóa)')));
     }
   }
