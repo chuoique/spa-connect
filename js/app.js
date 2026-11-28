@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Spa 0.27';
+const APP_VERSION = 'Spa 0.28';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -352,9 +352,31 @@ let custPkg = false;   // nút lọc "Đang liệu trình"
 async function vCustomers(el) {
   const q = h('input', { placeholder: 'Tìm tên hoặc số điện thoại…', value: custQ, type: 'search' });
   const box = h('div', { class: 'list' });
-  const load = () => api('customers.list', { q: custQ, pkg: custPkg ? 1 : 0, limit: 5000 })   // hiện đủ mọi khách (trước đây chỉ 200 người đầu)
-    .then(rows => custPkg ? rows.filter(c => c.has_pkg) : rows)   // máy chủ cũ chưa biết lọc thì lọc tại đây
-    .then(rows => box.replaceChildren(...(rows.length ? [
+  // Tải TỪNG PHẦN 150 khách (~37 KB/lần): qua Internet, kênh chuyển tiếp công cộng giới hạn ~128 KB mỗi tin
+  // -> tải 1 lần cả nghìn khách (~250 KB) bị bỏ, app báo "Máy chủ không trả lời". Phần đầu hiện ngay, phần sau tự tải tiếp.
+  const PAGE = 150;
+  let gen = 0;
+  const load = async () => {
+    const my = ++gen;
+    const all = [];
+    for (let off = 0; ; off += PAGE) {
+      let rows;
+      try { rows = await api('customers.list', { q: custQ, pkg: custPkg ? 1 : 0, limit: PAGE, offset: off }); }
+      catch (e) {
+        if (my !== gen) return;
+        if (!off) throw e;                                  // phần đầu lỗi: báo lỗi cả trang như cũ
+        render(all, false, h('div', { class: 'empty' }, 'Chưa tải hết danh sách. ',
+          h('button', { class: 'btn ghost small', onclick: load }, 'Thử lại')));
+        return;
+      }
+      if (my !== gen) return;                               // đã gõ tìm / đổi bộ lọc: bỏ lần tải cũ
+      all.push(...(custPkg ? rows.filter(c => c.has_pkg) : rows));   // máy chủ cũ chưa biết lọc thì lọc tại đây
+      const more = rows.length === PAGE;
+      render(all, more);
+      if (!more) return;
+    }
+  };
+  const render = (rows, more, tail) => box.replaceChildren(...(rows.length ? [
       // Bảng khách: Trạng thái | Tên | Số tiền đặt | Số tiền dư
       h('div', { class: 'crow chead' }, h('div', {}, 'Trạng thái'), h('div', {}, 'Tên'), h('div', {}, 'Liệu trình'),
         h('div', { class: 'num' }, 'Số tiền đặt'), h('div', { class: 'num' }, 'Số tiền dư')),
@@ -366,8 +388,9 @@ async function vCustomers(el) {
         h('div', { class: 'nx' }, c.next_at ? [h('div', { class: 't2' }, c.next_svc || 'Lịch hẹn'),
           h('div', { class: 's' }, `${pad(new Date(c.next_at).getDate())}/${pad(new Date(c.next_at).getMonth() + 1)} ${hm(c.next_at)}`)] : h('span', { class: 'muted' }, '—')),
         h('div', { class: 'num' }, c.paid ? vnd(c.paid) : '—'),
-        h('div', { class: 'num' + (c.bal > 0 ? ' due' : '') }, c.bal ? vnd(c.bal) : '—')))] :
-      [h('div', { class: 'empty' }, custQ ? 'Không tìm thấy' : custPkg ? 'Không có khách đang liệu trình' : 'Chưa có khách')])));
+        h('div', { class: 'num' + (c.bal > 0 ? ' due' : '') }, c.bal ? vnd(c.bal) : '—'))),
+      more ? h('div', { class: 'empty' }, `Đang tải thêm… (${rows.length} khách)`) : null, tail || null] :
+      [more ? h('div', { class: 'empty' }, 'Đang tải…') : h('div', { class: 'empty' }, custQ ? 'Không tìm thấy' : custPkg ? 'Không có khách đang liệu trình' : 'Chưa có khách'), tail || null]).filter(Boolean));
   const vnd = n => Math.round(n).toLocaleString('vi-VN');
   let t;
   q.addEventListener('input', () => { custQ = q.value.trim(); clearTimeout(t); t = setTimeout(load, 250); });

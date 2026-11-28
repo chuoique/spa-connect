@@ -34,6 +34,7 @@ const qs = new URLSearchParams(location.search);
 const ONLY = (qs.get('kenh') || '').split(',').filter(Boolean);           // thử: ?kenh=ntfy
 const NO_LAN = qs.get('noibo') === '0';                                     // thử: ?noibo=0
 const V4ONLY = qs.has('v4');                                                // thử: P2P chỉ IPv4
+const NO_P2P = qs.get('p2p') === '0';                                       // thử: ?p2p=0 (chỉ đi qua kênh Internet)
 const LIST = ONLY.length ? ALL_CHANNELS.filter(c => ONLY.includes(c.name)) : ALL_CHANNELS;
 const LAN_HTTP = 8080, LAN_HTTPS = 8443, LAN_WAIT = 1500, DEAD_MS = 7000, PROBE_MS = 10000;
 const NTFY_PROBE_MS = 300000, NTFY_PING_MS = 20000, NTFY_DEAD_MS = 50000, P2P_TIMEOUT = 20000;
@@ -115,6 +116,7 @@ let brokers = [], active = null, seq = 0, sent = {}, seen = new Set(), seenQ = [
 let running = false, tick = null, internetStarted = false, internetTimer = null, killed = null, lastPath = null;
 let tStart = 0, firstWelcome = 0, switches = 0, reqId = 0;
 const pending = new Map();
+const parts = new Map();      // gói trả lời lớn đang ghép: pid -> {n, got, s[], at}
 const p2p = { pc: null, dc: null, state: 'off', sid: '', lastPong: 0, lastPing: 0, rtts: [], retryAt: 0, delay: 5000, timer: null, pair: '', note: 'chưa cần', tries: 0, opened: 0 };
 const lan = { ws: null, host: '', up: false, welcomed: false, rtts: [], lastPong: 0, lastPing: 0, helloAt: 0, state: 'chưa tìm', probing: false, scanning: false, lastProbe: 0, lastScan: 0, cut: false };
 
@@ -159,6 +161,20 @@ function onMsg(m, via) {
     return;
   }
   if (m.mid) { if (seen.has(m.mid)) return; seen.add(m.mid); seenQ.push(m.mid); if (seenQ.length > 500) seen.delete(seenQ.shift()); }
+  // Trả lời lớn qua Internet / P2P được máy chủ chia thành nhiều gói "part" (kênh công cộng giới hạn kích thước) -> ghép lại
+  if (m.type === 'part') {
+    const now = Date.now();
+    for (const [k, v] of parts) if (now - v.at > 60000) parts.delete(k);
+    const a = parts.get(m.pid) || { n: m.n, got: 0, s: [], at: now };
+    if (a.s[m.i] == null) { a.s[m.i] = m.s; a.got++; }
+    parts.set(m.pid, a);
+    if (a.got >= a.n) {
+      parts.delete(m.pid);
+      let full; try { full = JSON.parse(a.s.join('')); } catch { return; }
+      onMsg(full, via);
+    }
+    return;
+  }
   if (m.type === 'welcome') {
     if (Array.isArray(m.lan) && m.lan.length) { ident.lan = m.lan; }
     ident.spa_name = m.spa_name; ident.server_id = m.server_id; store.set('spa-id', ident);
@@ -440,7 +456,7 @@ function loop() {
     b.lastProbe = now;
     if (!b.welcomed || b.ntfy) { b.helloAt = now; sendVia(b, { type: 'hello' }); } else ping(b);
   }
-  if (!lanOk() && active && active.welcomed && (p2p.state === 'off' || p2p.state === 'failed') && now >= p2p.retryAt) startP2P();
+  if (!NO_P2P && !lanOk() && active && active.welcomed && (p2p.state === 'off' || p2p.state === 'failed') && now >= p2p.retryAt) startP2P();
   emit('state', diag());
 }
 

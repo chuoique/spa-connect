@@ -297,6 +297,8 @@ const RX = [
   [/^Thẻ nhớ lỗi, đã tạo lại từ dữ liệu đang chạy$/, 'Memory card was damaged, rebuilt from the running data'],
   // tự cập nhật máy chủ quầy
   [/^Phiên bản máy chủ: (.+)$/, 'Server version: $1'],
+  [/^Đang tải thêm… \((\d+) khách\)$/, 'Loading more… ($1 customers)'],
+  [/^Chưa tải hết danh sách\.\s*$/, 'List not fully loaded. '],
   [/^Đang tải bản cập nhật…$/, 'Downloading update…'],
   [/^Đã tải bản (.*), chờ lúc rảnh để cập nhật$/, 'Update $1 downloaded, waiting for an idle moment to install'],
   [/^Đang chuyển sang bản mới…$/, 'Switching to the new version…'],
