@@ -5,7 +5,7 @@ window.Bang = (function () {
   'use strict';
   const APP_URL = 'https://chuoique.github.io/spa-connect/';
   const CSS = `
-.bang{--bg:#f7f2e8;--card:#fffdf8;--ink:#2b2418;--muted:#7d7262;--gold:#8a6d24;--gold2:#b8973f;--line:#e6dcc6;--live:#2f7d5b;--wait:#b7791f;
+.bang{--bg:#f7f2e8;--card:#fffdf8;--card2:#fbf8f0;--ink:#2b2418;--muted:#7d7262;--gold:#8a6d24;--gold2:#b8973f;--line:#e6dcc6;--live:#2f7d5b;--wait:#b7791f;--rain:#2b6cb0;--on:#fff;
   position:fixed;inset:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif;
   font-size:clamp(13px,2.25vh,34px);display:grid;grid-template-rows:auto 1fr;overflow:hidden;z-index:9000}
 .bang *{box-sizing:border-box}
@@ -22,11 +22,11 @@ window.Bang = (function () {
 .bang .b-card{background:var(--card);border:1px solid var(--line);border-radius:.8em;padding:.8em 1em;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .bang .b-grow{flex:1 1 0}
 .bang h3{margin:0 0 .5em;font-size:.85em;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:.5em}
-.bang h3 .n{margin-left:auto;background:var(--gold);color:#fff;border-radius:1em;padding:.05em .6em;font-size:.95em;letter-spacing:0}
+.bang h3 .n{margin-left:auto;background:var(--gold);color:var(--on);border-radius:1em;padding:.05em .6em;font-size:.95em;letter-spacing:0}
 .bang .dot{width:.6em;height:.6em;border-radius:50%;display:inline-block;background:var(--live);box-shadow:0 0 0 .25em rgba(47,125,91,.15)}
 .bang .dot.w{background:var(--wait);box-shadow:0 0 0 .25em rgba(183,121,31,.15)}
 .bang .b-serve{display:grid;grid-template-columns:repeat(auto-fill,minmax(14em,1fr));gap:.7em;align-content:start;overflow:hidden}
-.bang .b-s{border:1px solid var(--line);border-left:.3em solid var(--live);border-radius:.6em;padding:.55em .8em;background:#fbfaf5}
+.bang .b-s{border:1px solid var(--line);border-left:.3em solid var(--live);border-radius:.6em;padding:.55em .8em;background:var(--card2)}
 .bang .b-s .c{font-size:1.25em;font-weight:600}
 .bang .b-s .sv{color:var(--ink);margin:.1em 0 .25em}
 .bang .b-s .who{color:var(--muted);font-size:.9em}
@@ -54,14 +54,33 @@ window.Bang = (function () {
 .bang .b-wnow .tp{font-size:2.2em;font-weight:300}
 .bang .b-wnow .ds{color:var(--muted);font-size:.9em;line-height:1.3}
 .bang .b-wdays{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em;margin-top:.6em;text-align:center}
-.bang .b-wdays div{background:#fbf7ee;border-radius:.5em;padding:.35em .2em;font-size:.88em}
+.bang .b-wdays div{background:var(--card2);border-radius:.5em;padding:.35em .2em;font-size:.88em}
 .bang .b-wdays .ic{font-size:1.6em;display:block;line-height:1.3}
-.bang .b-wdays .rn{color:#2b6cb0;font-size:.85em}
+.bang .b-wdays .rn{color:var(--rain);font-size:.85em}
+.bang .b-qr img{border-radius:.4em}
 .bang .b-bonus li .star{color:var(--gold2)}
 .bang .b-bonus li .k{margin-left:auto;color:var(--muted);font-size:.85em;white-space:nowrap}
-.bang .b-x{position:absolute;bottom:.5em;right:.5em;border:0;background:rgba(0,0,0,.06);color:var(--ink);border-radius:50%;width:2.2em;height:2.2em;font-size:1em;cursor:pointer}
+.bang .b-x{position:absolute;bottom:.5em;right:.5em;border:0;background:var(--line);color:var(--ink);border-radius:50%;width:2.2em;height:2.2em;font-size:1em;cursor:pointer}
 @media (max-aspect-ratio:1/1){.bang{font-size:clamp(11px,1.3vh,26px)}.bang .b-main{grid-template-columns:1fr 1fr}.bang .b-col.main{grid-column:1/-1}}
 `;
+  // Giao diện màn hình phụ (quản trị chọn trong app: Màn hình phụ → Giao diện). dark: dùng logo chữ MND nền trong suốt.
+  // thứ tự biến: bg, card, card2, ink, muted, gold, gold2, line, live, wait, rain, on
+  const VARS = ['bg', 'card', 'card2', 'ink', 'muted', 'gold', 'gold2', 'line', 'live', 'wait', 'rain', 'on'];
+  const THEMES = {
+    kem:  { name: 'Kem — vàng MND (sáng)', c: ['#f7f2e8', '#fffdf8', '#fbf8f0', '#2b2418', '#7d7262', '#8a6d24', '#b8973f', '#e6dcc6', '#2f7d5b', '#b7791f', '#2b6cb0', '#fff'] },
+    toi:  { name: 'Tối — vàng MND', dark: 1, c: ['#14120f', '#1d1a16', '#24201b', '#f3ece0', '#a89d8b', '#d4b05a', '#b8973f', '#3a332a', '#4fb286', '#e0a33c', '#7fb3e8', '#14120f'] },
+    ngoc: { name: 'Xanh ngọc', c: ['#eef6f3', '#ffffff', '#f5faf8', '#18302a', '#5d7a72', '#21806a', '#3aa58b', '#cfe4dd', '#21806a', '#b7791f', '#2b6cb0', '#fff'] },
+    hong: { name: 'Hồng phấn', c: ['#fbf1f3', '#ffffff', '#fdf6f7', '#3a2128', '#8a6670', '#b4506a', '#d27a91', '#f0d5dc', '#2f7d5b', '#b7791f', '#2b6cb0', '#fff'] },
+    bien: { name: 'Xanh biển', c: ['#eef3fb', '#ffffff', '#f5f8fd', '#17243a', '#5b6b85', '#2557a7', '#4f7fd0', '#d4def0', '#2f7d5b', '#b7791f', '#2557a7', '#fff'] },
+    dem:  { name: 'Đêm xanh (tối)', dark: 1, c: ['#0d1117', '#161b22', '#1c232c', '#e6edf3', '#8b98a5', '#e3b341', '#c69026', '#30363d', '#3fb950', '#d29922', '#79c0ff', '#0d1117'] },
+    tp:   { name: 'Tương phản cao (dễ đọc xa)', dark: 1, c: ['#000000', '#000000', '#111111', '#ffffff', '#dddddd', '#ffd400', '#ffd400', '#777777', '#3dff7a', '#ffb000', '#8fd0ff', '#000'] },
+  };
+  const applyTheme = (box, logo, key) => {
+    const t = THEMES[key] || THEMES.kem;
+    VARS.forEach((v, i) => box.style.setProperty('--' + v, t.c[i]));
+    const src = t.dark ? 'logo-mnd.png' : 'logo.png';
+    if (logo.getAttribute('src') !== src) logo.setAttribute('src', src);
+  };
   const h = (tag, attrs, ...kids) => {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -112,11 +131,12 @@ window.Bang = (function () {
     if (!document.getElementById('bang-css')) document.head.append(h('style', { id: 'bang-css' }, CSS));
     const time = h('div', { class: 'b-time' }), date = h('div', { class: 'b-date' }), off = h('div', { class: 'b-off' });
     const name = h('div', { class: 'b-name' });
-    const serve = h('div', { class: 'b-serve' }), nServe = h('span', { class: 'n' });
+    const logo = h('img', { class: 'b-logo', src: 'logo.png', alt: '' });
+    const serve =h('div', { class: 'b-serve' }), nServe = h('span', { class: 'n' });
     const waitL = h('ul'), nWait = h('span', { class: 'n' }), upL = h('ul'), nUp = h('span', { class: 'n' });
     const staffL = h('ul'), bonusL = h('ul'), qr = h('div', { class: 'b-card b-qr' }), wxBox = h('div');
     const box = h('div', { class: 'bang' },
-      h('div', { class: 'b-top' }, h('img', { class: 'b-logo', src: 'logo.png', alt: '' }), name,
+      h('div', { class: 'b-top' }, logo, name,
         h('div', { class: 'b-clock' }, time, date, off)),
       h('div', { class: 'b-main' },
         h('div', { class: 'b-col main' },
@@ -152,6 +172,7 @@ window.Bang = (function () {
     let last = null, qrFor = null, place = null;
     function render(d) {
       last = d;
+      applyTheme(box, logo, opt.theme || d.theme);
       name.replaceChildren('Chào mừng quý khách', h('small', {}, 'Welcome'));
       const now = Date.now();
       nServe.textContent = d.serving.length; nWait.textContent = d.waiting.length; nUp.textContent = d.upcoming.length;
@@ -211,9 +232,11 @@ window.Bang = (function () {
         if (failed > 1) off.textContent = 'Mất kết nối máy chủ - đang thử lại…';
       }
     }
+    applyTheme(box, logo, opt.theme);
     tick(); refresh();
     const t1 = setInterval(tick, 1000), t2 = setInterval(refresh, opt.every || 15000), t3 = setInterval(() => { if (place) loadWx(); }, 30 * 60000);
-    return { stop() { clearInterval(t1); clearInterval(t2); clearInterval(t3); box.remove(); }, get data() { return last; } };
+    return { stop() { clearInterval(t1); clearInterval(t2); clearInterval(t3); box.remove(); }, get data() { return last; },
+      setTheme(k) { opt.theme = k; applyTheme(box, logo, k); } };
   }
-  return { mount, weather, mask };
+  return { mount, weather, mask, THEMES };
 })();
