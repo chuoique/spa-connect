@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Clinic 0.49';
+const APP_VERSION = 'Clinic 0.50';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -1535,7 +1535,8 @@ async function vSystem(el) {
       h('p', { class: 'small muted' }, 'Lần đầu dùng mạng nội bộ, mỗi máy cần cài chứng chỉ của Clinic một lần (ở Clinic, cùng mạng với máy chủ). Chưa cài thì app vẫn chạy qua Internet.'),
       !isIOS && h('div', { class: 'row' }, certBtn),
       h('div', { style: 'display:grid;gap:6px' }, certRows.length ? certRows : h('div', { class: 'small' }, 'Chưa biết địa chỉ máy chủ nội bộ.')),
-      h('p', { class: 'small muted' }, certSteps)),
+      h('p', { class: 'small muted' }, 'Mọi máy chủ của Clinic (máy PC, máy Pi…) dùng chung một chứng chỉ gốc: cài một lần trên mỗi thiết bị là tin được tất cả máy chủ, không cần cài riêng cho từng máy.'),
+      h('details', { class: 'typed' }, h('summary', {}, T('Hướng dẫn cài chứng chỉ trên máy này')), h('p', { class: 'small muted' }, certSteps))),
   ];
   // Giao diện (theme) + ngôn ngữ: lưu riêng trên máy này
   let curTheme = 'auto';

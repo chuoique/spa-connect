@@ -169,8 +169,10 @@ window.Bang = (function () {
       ul.replaceChildren(...(rows.length ? rows.slice(0, max).map(fn) : [h('li', { class: 'empty' }, emptyText)]));
       if (rows.length) fit(ul, rows.length, 'li');
     };
-    let last = null, qrFor = null, place = null;
+    let last = null, qrFor = null, place = null, verSeen = null;
     function render(d) {
+      // màn hình trên máy chủ phụ: máy chủ lên bản mới -> tải lại trang để dùng giao diện / mã mới
+      if (opt.reloadOnUpdate && d.ver) { if (verSeen && verSeen !== d.ver) { location.reload(); return; } verSeen = d.ver; }
       last = d;
       applyTheme(box, logo, opt.theme || d.theme);
       name.replaceChildren('Chào mừng quý khách', h('small', {}, 'Welcome'));
