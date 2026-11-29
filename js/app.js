@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Clinic 0.45';
+const APP_VERSION = 'Clinic 0.46';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -39,7 +39,7 @@ const ROLE = { sysadmin: 'Quản trị hệ thống', chairman: 'Chủ tịch H�
 // 3 cấp quản trị đều toàn quyền (máy chủ kiểm tra); cấp thấp không cấp/sửa được tài khoản cấp cao hơn
 const RANK = { sysadmin: 4, chairman: 3, ceo: 2, owner: 1 };   // sysadmin: chỉ cấp trên máy chủ, ẩn khỏi danh sách
 const myRole = () => (S.me && RANK[S.me.role]) ? 'owner' : (S.me && S.me.role);
-const STATUS = { requested: 'Chờ xác nhận', booked: 'Đã đặt', arrived: 'Đã đến', in_service: 'Đang làm', done: 'Xong', cancelled: 'Đã hủy', no_show: 'Không đến' };
+const STATUS = { requested: 'Chờ xác nhận', proposed: 'Chờ khách đồng ý', booked: 'Đã đặt', arrived: 'Đã đến', in_service: 'Đang làm', done: 'Xong', cancelled: 'Đã hủy', no_show: 'Không đến' };
 const METHOD = { cash: 'Tiền mặt', transfer: 'Chuyển khoản', card: 'Thẻ' };
 const chip = st => h('span', { class: 'chip ' + st }, STATUS[st] || st);
 
@@ -351,6 +351,38 @@ function screenMain() {
       h('span', { class: 'ic' }, TAB[t][0]), TAB[t][1]))));
   loadCaches();
   go(S.tab);
+  S.pendingN = null;
+  refreshPending();
+}
+// ---------- yêu cầu đặt lịch của khách chờ xác nhận: chấm đỏ trên nút Lịch hẹn + tiếng báo khi có yêu cầu mới ----------
+const canAnswer = () => ['owner', 'reception'].includes(myRole());
+let pendTimer, pendPoll;
+function refreshPending() {
+  if (!canAnswer()) return;
+  clearTimeout(pendTimer);
+  pendTimer = setTimeout(() => api('appointments.pending', {}, true).then(rows => {
+    S.pending = rows;
+    const n = rows.filter(a => a.status === 'requested').length;
+    const ic = document.querySelectorAll('nav.tabs button .ic')[(TABS[myRole()] || []).indexOf('appts')];
+    if (ic) { const old = ic.querySelector('.pbadge'); if (old) old.remove(); if (n) ic.append(h('span', { class: 'pbadge' }, n > 99 ? '99+' : String(n))); }
+    if (S.pendingN != null && n > S.pendingN) { ding(); toast(`Có ${n - S.pendingN} yêu cầu đặt lịch mới từ khách`); }
+    S.pendingN = n;
+  }).catch(() => {}), 400);
+  clearInterval(pendPoll);
+  pendPoll = setInterval(refreshPending, 120000);   // phòng khi lỡ mất thông báo
+}
+function ding() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1175].forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+      const t = ac.currentTime + i * 0.18;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.start(t); o.stop(t + 0.17);
+    });
+    setTimeout(() => ac.close(), 800);
+  } catch (e) {}
 }
 function go(tab) {
   S.tab = tab;
@@ -370,6 +402,7 @@ const TOPIC_VIEWS = { appointments: ['appts', 'mine', 'my', 'reports'], customer
 let refreshTimer;
 Conn.on('event', topic => {
   if (topic === 'services' || topic === 'staff') loadCaches();
+  if (topic === 'appointments') refreshPending();
   if ((TOPIC_VIEWS[topic] || []).includes(S.view) && !document.querySelector('.scrim')) {
     clearTimeout(refreshTimer); refreshTimer = setTimeout(() => go(S.view), 300);
   }
@@ -402,10 +435,80 @@ async function vAppts(el, mineOnly) {
         : h('div', { class: 'empty' }, st === 'in_service' ? 'Chưa có khách đang làm' : 'Không có khách chờ')));
   };
   const today = apptDay === dayStart(Date.now());
-  el.replaceChildren(...(today ? [live('Đang phục vụ', 'in_service', 'var(--ok)'), live('Đang chờ', 'arrived', '#c58a1b')] : []),
+  // Yêu cầu đặt lịch của khách (mọi ngày) chờ lễ tân xử lý
+  let pendBox = null;
+  if (!mineOnly && canAnswer()) {
+    const pend = S.pending = await api('appointments.pending', {}, true).catch(() => S.pending || []);
+    const req = pend.filter(a => a.status === 'requested'), prop = pend.filter(a => a.status === 'proposed');
+    if (pend.length) pendBox = h('div', { class: 'card', style: req.length ? 'border:2px solid #f59e0b' : '' },
+      h('h2', {}, '🔔 Chờ xác nhận', ` (${req.length})`),
+      h('div', { class: 'list' }, [...req, ...prop].map(a => h('div', { class: 'item', onclick: () => answerSheet(a) },
+        h('div', { class: 'l' }, dmy(a.start_at).slice(0, 5), h('br'), hm(a.start_at)),
+        h('div', { class: 't' }, a.customer_name || 'Khách'), h('div', { class: 'r' }, chip(a.status)),
+        h('div', { class: 's' }, [a.service_name, a.note && '“' + a.note + '”'].filter(Boolean).join(' · ') || '—')))),
+      prop.length ? h('p', { class: 'small muted' }, '"Chờ khách đồng ý": Clinic đã đề nghị giờ khác, khách đồng ý thì tự chuyển sang Đã đặt.') : null);
+  }
+  el.replaceChildren(...(pendBox ? [pendBox] : []), ...(today ? [live('Đang phục vụ', 'in_service', 'var(--ok)'), live('Đang chờ', 'arrived', '#c58a1b')] : []),
     h('div', { class: 'card' }, nav, staffSel,
     !mineOnly && h('button', { class: 'btn', onclick: () => apptSheet({ start_at: apptDay + 9 * 3600000 }) }, '+ Thêm lịch hẹn'),
     h('div', { class: 'list' }, items.length ? items : h('div', { class: 'empty' }, 'Không có lịch hẹn'))));
+}
+// Xử lý 1 yêu cầu đặt lịch của khách: Xác nhận (gán KTV, máy kiểm tra trùng giờ) / Đề nghị giờ khác / Từ chối.
+// Lời nhắn hiện trong app của khách.
+function answerSheet(a) {
+  const d = h('input', { type: 'date', value: dateVal(a.start_at) }), t = h('input', { type: 'time', value: hm(a.start_at), step: 300 });
+  const st = combo(S.staff.filter(u => (u.role === 'technician' || RANK[u.role]) && u.active), u => u.display_name || u.username, a.staff_id, 'Gõ tên kỹ thuật viên');
+  const reply = h('textarea', { placeholder: 'Lời nhắn cho khách (không bắt buộc). VD: Hẹn gặp chị lúc 15:00, nhớ đến sớm 10 phút ạ' });
+  const same = h('div', { class: 'list' });
+  const dur = (a.duration_min || 60) * 60000;
+  let seq = 0;
+  const loadSame = () => {
+    const my = ++seq, start = fromInputs(d.value, t.value);
+    if (!start) return;
+    api('appointments.list', { from: dayStart(start), to: dayStart(start) + 86400000 }, true).then(rows => {
+      if (my !== seq) return;
+      const over = rows.filter(x => x.id !== a.id && !['cancelled', 'no_show', 'done'].includes(x.status) &&
+        x.start_at < start + dur && (x.end_at || x.start_at + 3600000) > start);
+      same.replaceChildren(...(over.length ? over.map(x => h('div', { class: 'item', style: 'cursor:default' },
+        h('div', { class: 'l' }, hm(x.start_at)), h('div', { class: 't' }, x.customer_name || '—'), h('div', { class: 'r' }, chip(x.status)),
+        h('div', { class: 's' }, [x.service_name, x.staff_name || 'chưa phân công'].filter(Boolean).join(' · '))))
+        : [h('div', { class: 'empty' }, 'Không có lịch nào trùng khung giờ này')]));
+    }).catch(() => {});
+  };
+  d.addEventListener('change', loadSame); t.addEventListener('change', loadSame);
+  let close;
+  const send = (action, force) => {
+    const start = fromInputs(d.value, t.value);
+    if (action === 'propose' && start === a.start_at) return toast('Hãy đổi ngày / giờ trước khi đề nghị giờ khác', true);
+    if (action === 'confirm' && !st.value && !force && !window.confirm(T('Chưa chọn kỹ thuật viên nên máy không kiểm tra trùng giờ được. Vẫn xác nhận?'))) return;
+    if (action === 'reject' && !window.confirm(T('Từ chối yêu cầu đặt lịch này?'))) return;
+    const args = { id: a.id, action, start_at: start, staff_id: st.value || '', reply: reply.value.trim() };
+    if (force) args.force = true;
+    Conn.request('appointments.answer', args).then(() => {
+      toast(action === 'confirm' ? 'Đã xác nhận lịch' : action === 'propose' ? 'Đã gửi giờ đề nghị cho khách' : 'Đã từ chối yêu cầu');
+      close(); go(S.view); refreshPending();
+    }).catch(e => {
+      if (/trùng giờ/.test(e.message) && window.confirm(e.message + '. ' + T('Vẫn lưu?'))) send(action, true); else toast(e.message, true);
+    });
+  };
+  close = sheet('Yêu cầu đặt lịch', h('div', { style: 'display:grid;gap:10px' },
+    h('dl', { class: 'kv' },
+      h('dt', {}, 'Khách'), h('dd', {}, [a.customer_name, a.customer_code].filter(Boolean).join(' · ') || '—'),
+      a.customer_phone && h('dt', {}, 'Điện thoại'), a.customer_phone && h('dd', {}, a.customer_phone),
+      h('dt', {}, 'Dịch vụ'), h('dd', {}, a.service_name || '—'),
+      h('dt', {}, a.status === 'proposed' ? 'Giờ đã đề nghị' : 'Giờ khách xin'), h('dd', {}, `${dayLabel(a.start_at)} ${hm(a.start_at)}`),
+      a.note && h('dt', {}, 'Khách ghi'), a.note && h('dd', {}, a.note),
+      a.reply && h('dt', {}, 'Đã nhắn khách'), a.reply && h('dd', {}, a.reply),
+      h('dt', {}, 'Trạng thái'), h('dd', {}, chip(a.status))),
+    h('div', { class: 'row' }, h('div', { class: 'grow' }, field('Ngày', d)), h('div', { class: 'grow' }, field('Giờ', t))),
+    field('Kỹ thuật viên', st), field('Lời nhắn cho khách', reply),
+    h('h3', {}, 'Lịch khác trùng khung giờ'), same,
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', onclick: () => send('confirm') }, '✓ Xác nhận'),
+      h('button', { class: 'btn ghost', onclick: () => send('propose') }, '🕒 Đề nghị giờ khác'),
+      h('button', { class: 'btn bad', onclick: () => send('reject') }, '✕ Từ chối')),
+    h('p', { class: 'small muted' }, 'Xác nhận: lịch chuyển "Đã đặt" theo ngày giờ ở trên. Đề nghị giờ khác: đổi ngày / giờ ở trên rồi bấm, khách đồng ý trong app thì tự chuyển "Đã đặt". Lời nhắn hiện trong app của khách.')));
+  loadSame();
 }
 // QR + thông tin khách của 1 lịch hẹn. Quản lý / lễ tân: đầy đủ (SĐT, tiền, gói, lịch). Kỹ thuật viên: vắn tắt (gói còn bao nhiêu buổi, lịch làm).
 async function custQuick(a) {
@@ -467,6 +570,7 @@ function apptDetail(a, mineOnly) {
       h('dt', {}, 'Trạng thái'), h('dd', {}, chip(a.status)),
       a.note && h('dt', {}, 'Ghi chú'), a.note && h('dd', {}, a.note)),
     h('div', { class: 'row' }, statusBtns.map(st => h('button', { class: 'btn ghost small', disabled: st === a.status, onclick: () => setStatus(st) }, STATUS[st]))),
+    can && ['requested', 'proposed'].includes(a.status) && h('button', { class: 'btn', onclick: () => { close(); answerSheet(a); } }, '🔔 Xử lý yêu cầu đặt lịch của khách'),
     h('div', { class: 'row' },
       can && h('button', { class: 'btn', onclick: () => { close(); invoiceSheet({ appointment: a }); } }, 'Thanh toán'),
       a.customer_id && !a.amount && h('button', { class: 'btn ghost', onclick: async () => {
@@ -1038,10 +1142,21 @@ async function vReports(el) {
 async function vMy(el) {
   const rows = await api('my.appointments');
   el.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Lịch hẹn của tôi'),
-    h('div', { class: 'list' }, rows.length ? rows.map(a => h('div', { class: 'item' },
-      h('div', { class: 'l' }, hm(a.start_at)), h('div', { class: 't' }, a.service_name || 'Dịch vụ'), h('div', { class: 'r' }, chip(a.status),
-        a.start_at > Date.now() && ['requested', 'booked'].includes(a.status) ? [h('br'), h('button', { class: 'btn bad small', onclick: e => { e.stopPropagation(); if (window.confirm(T('Hủy lịch này?'))) api('my.cancel', { id: a.id }).then(() => go('my')).catch(() => {}); } }, 'Hủy')] : ''),
-      h('div', { class: 's' }, dayLabel(a.start_at)))) : h('div', { class: 'empty' }, 'Chưa có lịch hẹn'))));
+    h('div', { class: 'list' }, rows.length ? rows.map(a => {
+      const future = a.start_at > Date.now();
+      const cancel = e => { e.stopPropagation(); if (window.confirm(T('Hủy lịch này?'))) api('my.cancel', { id: a.id }).then(() => go('my')).catch(() => {}); };
+      const proposed = a.status === 'proposed' && future;
+      return h('div', { class: 'item', style: proposed ? 'border:2px solid #7c3aed;border-radius:10px' : '' },
+        h('div', { class: 'l' }, hm(a.start_at)), h('div', { class: 't' }, a.service_name || 'Dịch vụ'), h('div', { class: 'r' }, chip(a.status),
+          future && ['requested', 'booked'].includes(a.status) ? [h('br'), h('button', { class: 'btn bad small', onclick: cancel }, 'Hủy')] : ''),
+        h('div', { class: 's', style: 'white-space:normal' }, dayLabel(a.start_at),
+          proposed ? h('div', { class: 'reply' }, h('b', {}, `Clinic đề nghị đổi sang ${hm(a.start_at)} ${dayLabel(a.start_at)}`),
+            a.reply ? [h('br'), '💬 ', a.reply] : '',
+            h('div', { class: 'row', style: 'margin-top:6px' },
+              h('button', { class: 'btn small', onclick: e => { e.stopPropagation(); api('my.accept', { id: a.id }).then(() => { toast('Đã đồng ý giờ mới'); go('my'); }).catch(() => {}); } }, '✓ Đồng ý giờ mới'),
+              h('button', { class: 'btn bad small', onclick: cancel }, 'Hủy lịch')))
+          : a.reply ? h('div', { class: 'reply' }, '💬 ', a.reply) : null));
+    }) : h('div', { class: 'empty' }, 'Chưa có lịch hẹn'))));
 }
 async function vBook(el) {
   const sv = h('select', {}, S.services.map(s => h('option', { value: s.id }, `${s.name} · ${money(s.price)}`)));

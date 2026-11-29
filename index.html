@@ -90,7 +90,10 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card
   display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs button{flex:1 0 auto;min-width:64px;border:0;background:none;padding:8px 6px;border-radius:9px;font-size:12px;color:var(--muted);display:grid;gap:2px;justify-items:center;cursor:pointer}
-nav.tabs button .ic{font-size:18px;line-height:1}
+nav.tabs button .ic{font-size:18px;line-height:1;position:relative}
+.pbadge{position:absolute;top:-6px;right:-12px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.chip.proposed{background:#ede9fe;color:#5b21b6}
+.reply{font-size:13px;background:var(--soft);border-radius:8px;padding:6px 9px;margin-top:4px;white-space:normal}
 nav.tabs button.on{color:var(--brand);background:var(--brand-soft);font-weight:600}
 /* danh sách */
 .list{display:grid;gap:0;margin:0 -14px}
