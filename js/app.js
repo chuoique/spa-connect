@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Clinic 0.43';
+const APP_VERSION = 'Clinic 0.44';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -1416,9 +1416,8 @@ async function vSystem(el) {
               h('div', {}, `Ảnh chụp toàn bộ: mỗi ${g.every_h} giờ · lần cuối ${g.last ? ago(g.last) : 'chưa có'}`),
               g.error && h('div', { style: 'color:var(--bad)' }, '⚠ ' + g.error)])),
         h('p', { class: 'small muted' }, 'Thêm máy chủ: cài bản đóng gói trên máy mới bằng dữ liệu sao lưu của Clinic — các máy tự tìm nhau (cùng mạng nội bộ hoặc qua Internet) và đồng bộ liên tục. Một máy hỏng, máy còn lại vẫn phục vụ đầy đủ.'),
-        S.me.role === 'sysadmin' && h('button', { class: 'btn ghost', onclick: trashSheet }, '🗑 Thùng rác (dữ liệu đã xóa)')));
-      const bc = await boardCard(sy).catch(() => null);
-      if (bc) cards.push(bc);
+        h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: screensSheet }, '🖥 Màn hình phụ'),
+          S.me.role === 'sysadmin' && h('button', { class: 'btn ghost', onclick: trashSheet }, '🗑 Thùng rác (dữ liệu đã xóa)'))));
     }
   }
   if (myRole() !== 'customer') {   // khách hàng: không cần các mục kỹ thuật
@@ -1429,19 +1428,48 @@ async function vSystem(el) {
 }
 // ---------- Màn hình thông tin (chạy toàn màn hình trên máy chủ phụ) ----------
 // board_on = danh sách mã máy chủ được bật màn hình (đồng bộ giữa các máy chủ); place = "Tên|vĩ độ|kinh độ" (thời tiết)
-async function boardCard(sy) {
-  const b = await api('board.get');
-  const on = new Set(String(b.board_on || '').split(',').filter(Boolean));
-  const servers = [{ id: sy.server_id, name: sy.server_name + ' (máy đang kết nối)' }, ...sy.peers.map(p => ({ id: p.id, name: p.name || p.id.slice(0, 8) }))];
-  const boxes = servers.map(s => {
-    const cb = h('input', { type: 'checkbox', checked: on.has(s.id), style: 'width:22px;height:22px;flex:none;margin:0' });
-    cb.onchange = () => {
-      if (cb.checked) on.add(s.id); else on.delete(s.id);
-      api('board.save', { board_on: [...on].join(',') }).then(() => toast(cb.checked ? `Đã bật màn hình trên ${s.name}` : `Đã tắt màn hình trên ${s.name}`))
-        .catch(() => { cb.checked = !cb.checked; });
-    };
-    return h('label', { style: 'display:flex;gap:10px;align-items:center;cursor:pointer' }, cb, h('span', {}, s.name));
-  });
+// Bảng "Màn hình phụ" (Hệ thống → Máy chủ & sao lưu): mỗi máy chủ 1 dòng: tình trạng, bật/tắt, chụp màn hình
+async function screensSheet() {
+  const list = h('div', { style: 'display:grid;gap:10px' }, h('div', { class: 'small muted' }, 'Đang tải…'));
+  const extra = h('div', { style: 'display:grid;gap:10px' });
+  const refreshBtn = h('button', { class: 'btn ghost' }, '↻ Làm mới');
+  sheet('Màn hình phụ', h('div', { style: 'display:grid;gap:12px' },
+    h('p', { class: 'small muted', style: 'margin:0' }, 'Màn hình thông tin treo tại các điểm: khách đang làm / đang chờ / sắp tới, bác sĩ & nhân viên, mã QR cài app, thời tiết, nhân viên được thưởng hôm qua. Bật thì máy đó tự mở toàn màn hình (khoảng 15 giây), tắt thì tự đóng.'),
+    list, extra), [refreshBtn, h('button', { class: 'btn ghost', onclick: boardView }, '🖥 Xem màn hình tại đây')]);
+  const shots = {};   // giữ ảnh đã chụp khi bấm Làm mới
+  async function load() {
+    const [sy, b] = await Promise.all([api('sync.status'), api('board.get')]);
+    const on = new Set(String(b.board_on || '').split(',').filter(Boolean));
+    const servers = [{ id: sy.server_id, name: sy.server_name, scr: sy.scr, alive: true, here: true },
+      ...sy.peers.map(p => ({ id: p.id, name: p.name || p.id.slice(0, 8), scr: p.scr, alive: p.alive }))]
+      .sort((x, y) => (y.scr ? 1 : 0) - (x.scr ? 1 : 0));
+    list.replaceChildren(...servers.map(s => screenRow(s, on, shots)));
+    if (!extra.childElementCount) extra.append(placeField(b));
+  }
+  refreshBtn.onclick = () => busy(refreshBtn, load().catch(() => {}));
+  load().catch(() => list.replaceChildren(h('div', { class: 'small', style: 'color:var(--bad)' }, 'Không tải được danh sách máy chủ')));
+}
+function screenRow(s, on, shots) {
+  const st = !s.alive ? '⚪ Mất liên lạc' : s.scr === 'mo' ? '🟢 Đang hiện màn hình thông tin' : s.scr === 'tat' ? '⚫ Có màn hình phụ - đang tắt' : '— Chưa thấy màn hình phụ ở máy này';
+  const cb = h('input', { type: 'checkbox', checked: on.has(s.id), style: 'width:22px;height:22px;flex:none;margin:0' });
+  cb.onchange = () => {
+    if (cb.checked) on.add(s.id); else on.delete(s.id);
+    api('board.save', { board_on: [...on].join(',') }).then(() => toast(cb.checked ? `Đã bật màn hình trên ${s.name} (khoảng 15 giây)` : `Đã tắt màn hình trên ${s.name}`))
+      .catch(() => { cb.checked = !cb.checked; if (cb.checked) on.add(s.id); else on.delete(s.id); });
+  };
+  const pic = h('div');
+  const show = r => pic.replaceChildren(h('div', { class: 'small muted' }, `Chụp lúc ${new Date(r.at).toLocaleTimeString('vi-VN')}`),
+    h('img', { src: r.img, alt: 'Màn hình ' + s.name, style: 'width:100%;border:1px solid var(--line);border-radius:8px;margin-top:4px' }));
+  if (shots[s.id]) show(shots[s.id]);
+  const shotBtn = h('button', { class: 'btn ghost small', disabled: !s.alive || !s.scr }, '📷 Chụp màn hình');
+  shotBtn.onclick = () => busy(shotBtn, api('screen.shot', { server_id: s.id }).then(r => { shots[s.id] = r; show(r); }).catch(() => {}));
+  return h('div', { class: 'card', style: 'margin:0;display:grid;gap:8px' },
+    h('div', {}, h('b', {}, s.name), s.here ? h('span', { class: 'small muted' }, ' (máy đang kết nối)') : null, h('div', { class: 'small' }, st)),
+    h('div', { class: 'row', style: 'align-items:center;gap:12px' },
+      h('label', { style: 'display:flex;gap:8px;align-items:center;cursor:pointer' }, cb, h('span', {}, 'Bật màn hình thông tin')), shotBtn),
+    pic);
+}
+function placeField(b) {
   const [pName] = String(b.place || '').split('|');
   const placeIn = h('input', { value: pName || '', placeholder: 'VD: Hà Nội, Đà Nẵng, Thủ Đức…' });
   const found = h('div', { style: 'display:grid;gap:6px' });
@@ -1461,11 +1489,8 @@ async function boardCard(sy) {
         }) : [h('div', { class: 'small muted' }, 'Không tìm thấy - thử tên khác (không dấu cũng được)')]));
       }).catch(() => toast('Không tìm được (cần Internet)', true)));
   };
-  return h('div', { class: 'card' }, h('h2', {}, 'Màn hình thông tin'),
-    h('p', { class: 'small muted' }, 'Màn hình treo ở Clinic: khách đang làm / đang chờ / sắp tới, bác sĩ & nhân viên, mã QR cài app, thời tiết, nhân viên được thưởng hôm qua. Tích chọn máy chủ có gắn màn hình để tự mở toàn màn hình; bỏ tích thì tắt.'),
-    h('div', { style: 'display:grid;gap:6px' }, boxes),
-    field('Nơi xem thời tiết', h('div', { class: 'row' }, h('div', { class: 'grow' }, placeIn), findBtn)), found,
-    h('button', { class: 'btn ghost', onclick: boardView }, '🖥 Xem màn hình'));
+  return h('div', { style: 'display:grid;gap:6px' },
+    field('Nơi xem thời tiết (chung cho mọi màn hình)', h('div', { class: 'row' }, h('div', { class: 'grow' }, placeIn), findBtn)), found);
 }
 function boardView() {
   let m = null;

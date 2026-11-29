@@ -188,9 +188,11 @@ const EN = {
   'Mã số thuế': 'Tax code', 'Đã lưu thông tin doanh nghiệp': 'Business details saved', 'Lưu thông tin doanh nghiệp': 'Save business details',
   'Máy chủ': 'Server', 'Mã Clinic': 'Clinic code', 'Chạy được': 'Uptime', 'Địa chỉ nội bộ': 'Local addresses', 'Kênh Internet': 'Internet channels',
   'Dữ liệu': 'Data', 'Máy đang kết nối': 'Connected devices', 'Tên Clinic': 'Clinic name', 'Lưu tên Clinic': 'Save clinic name',
-  'Màn hình thông tin': 'Info screen', 'Nơi xem thời tiết': 'Weather location', 'Tìm': 'Search', '🖥 Xem màn hình': '🖥 View screen',
-  'Màn hình treo ở Clinic: khách đang làm / đang chờ / sắp tới, bác sĩ & nhân viên, mã QR cài app, thời tiết, nhân viên được thưởng hôm qua. Tích chọn máy chủ có gắn màn hình để tự mở toàn màn hình; bỏ tích thì tắt.':
-    'Screen at the clinic: clients in service / waiting / upcoming, doctors & staff, app QR code, weather, staff rewarded yesterday. Tick a server that has a screen to open it full screen; untick to turn it off.',
+  'Màn hình phụ': 'Secondary screens', '🖥 Màn hình phụ': '🖥 Secondary screens', 'Tìm': 'Search', '🖥 Xem màn hình tại đây': '🖥 View screen here',
+  '📷 Chụp màn hình': '📷 Screenshot', 'Bật màn hình thông tin': 'Show info screen', '↻ Làm mới': '↻ Refresh',
+  'Nơi xem thời tiết (chung cho mọi màn hình)': 'Weather location (all screens)',
+  'Màn hình thông tin treo tại các điểm: khách đang làm / đang chờ / sắp tới, bác sĩ & nhân viên, mã QR cài app, thời tiết, nhân viên được thưởng hôm qua. Bật thì máy đó tự mở toàn màn hình (khoảng 15 giây), tắt thì tự đóng.':
+    'Info screens at each location: clients in service / waiting / upcoming, doctors & staff, app QR code, weather, staff rewarded yesterday. Turn on and that machine opens it full screen (about 15 s); turn off to close it.',
   'Máy chủ & sao lưu': 'Servers & backup', 'Máy chủ khác': 'Other servers','Chưa có (1 máy chủ)': 'None (1 server)',
   'Chưa cài (chạy google-drive.bat trên máy chủ)': 'Not set up (run google-drive.bat on the server)', 'Đang tắt': 'Off',
   'Nhật ký kỹ thuật': 'Technical log', 'Đã gỡ ghép máy.': 'Device unpaired.', 'Giao diện': 'Theme', 'Ngôn ngữ': 'Language',
