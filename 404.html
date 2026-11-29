@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MND Citta - đã chuyển địa chỉ</title>
+<style>
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:#1c1a17;color:#f3ece0;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;text-align:center;box-sizing:border-box}
+h2{color:#d4b05a;font-weight:600}
+a{color:#d4b05a}
+p{line-height:1.5}
+</style>
+</head>
+<body>
+<div>
+<h2>App MND Citta đã chuyển sang địa chỉ mới</h2>
+<p>Đang chuyển, máy này không phải ghép lại…</p>
+<p><a id="go" href="https://mndcitta.github.io/clinic/">Bấm vào đây nếu không tự chuyển</a></p>
+<p style="font-size:14px;opacity:.75">Nếu bạn đã thêm app ra màn hình chính: sau khi chuyển, hãy xóa biểu tượng cũ và thêm lại từ địa chỉ mới.</p>
+</div>
+<script>
+/* Địa chỉ cũ chuoique.github.io/spa-connect -> mndcitta.github.io/clinic.
+   Mang theo dữ liệu của máy này (ghép máy, ngôn ngữ, giao diện) trong phần "#chuyen=..." của địa chỉ:
+   phần sau dấu # chỉ nằm trong trình duyệt, KHÔNG gửi lên mạng; trang mới đọc xong xóa ngay. */
+(function () {
+  var NEW = 'https://mndcitta.github.io/clinic/';
+  var q = new URLSearchParams(location.search);
+  if (q.get('spa') && !q.get('clinic')) { q.set('clinic', q.get('spa')); q.delete('spa'); }
+  var qs = q.toString(), url = NEW + (qs ? '?' + qs : '');
+  var o = {}, n = 0;
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); o[k] = localStorage.getItem(k); n++; } } catch (e) {}
+  var hash = '';
+  try { if (n) hash = '#chuyen=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o))))); } catch (e) {}
+  document.getElementById('go').href = url + hash;
+  // bỏ bản app cũ đã lưu trong máy (service worker + bộ nhớ đệm) để lần sau mở là vào trang chuyển này ngay
+  try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {}); } catch (e) {}
+  try { window.caches && caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {}); } catch (e) {}
+  setTimeout(function () { location.replace(url + hash); }, 400);
+})();
+</script>
+</body>
+</html>
