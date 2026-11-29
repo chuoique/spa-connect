@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Clinic 0.46';
+const APP_VERSION = 'Clinic 0.47';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -488,7 +488,7 @@ function answerSheet(a) {
       toast(action === 'confirm' ? 'Đã xác nhận lịch' : action === 'propose' ? 'Đã gửi giờ đề nghị cho khách' : 'Đã từ chối yêu cầu');
       close(); go(S.view); refreshPending();
     }).catch(e => {
-      if (/trùng giờ/.test(e.message) && window.confirm(e.message + '. ' + T('Vẫn lưu?'))) send(action, true); else toast(e.message, true);
+      if (/trùng giờ|ngoài giờ/i.test(e.message) && window.confirm(e.message + '. ' + T('Vẫn lưu?'))) send(action, true); else toast(e.message, true);
     });
   };
   close = sheet('Yêu cầu đặt lịch', h('div', { style: 'display:grid;gap:10px' },
@@ -637,7 +637,7 @@ function apptSheet(a) {
     if (!isNew) { args.id = a.id; args.end_at = 0; }
     if (force) args.force = true;
     busy(btn, Conn.request('appointments.save', args).then(() => { toast('Đã lưu lịch hẹn'); close(); apptDay = dayStart(args.start_at); go(S.view === 'customers' ? 'customers' : 'appts'); })
-      .catch(e => { if (/trùng giờ/.test(e.message) && window.confirm(e.message + '. Vẫn lưu?')) save(true); else toast(e.message, true); }));
+      .catch(e => { if (/trùng giờ|ngoài giờ/i.test(e.message) && window.confirm(e.message + '. Vẫn lưu?')) save(true); else toast(e.message, true); }));
   };
   btn.onclick = () => save(false);
   close = sheet(isNew ? 'Lịch hẹn mới' : 'Sửa lịch hẹn', h('div', { style: 'display:grid;gap:10px' },
@@ -1158,14 +1158,32 @@ async function vMy(el) {
           : a.reply ? h('div', { class: 'reply' }, '💬 ', a.reply) : null));
     }) : h('div', { class: 'empty' }, 'Chưa có lịch hẹn'))));
 }
+// Khách đặt lịch: chỉ chọn được giờ trong giờ mở cửa, đủ thời gian làm dịch vụ, đặt trước ít nhất 2 giờ, trong 60 ngày tới
 async function vBook(el) {
+  const biz = S.biz || (S.biz = await api('spa.info', {}, true).catch(() => ({})));
+  const from = +biz.open_from || 9, to = +biz.open_to > from ? +biz.open_to : 20;
   const sv = h('select', {}, S.services.map(s => h('option', { value: s.id }, `${s.name} · ${money(s.price)}`)));
-  const d = h('input', { type: 'date', value: dateVal(Date.now() + 86400000) }), t = h('input', { type: 'time', value: '10:00', step: 900 });
+  const d = h('input', { type: 'date', value: dateVal(Date.now() + 86400000), min: dateVal(Date.now()), max: dateVal(Date.now() + 60 * 86400000) });
+  const t = h('select', {});
+  const hint = h('p', { class: 'small muted', style: 'margin:0' });
+  const slots = () => {
+    const s = S.services.find(x => x.id === sv.value), dur = (s && s.duration_min) || 60;
+    const day = fromInputs(d.value, '00:00'), keep = t.value, earliest = Date.now() + 2 * 3600000, opts = [];
+    if (day) for (let m = from * 60; m + dur <= to * 60; m += 15) {
+      const at = day + m * 60000;
+      if (at >= earliest) opts.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
+    }
+    t.replaceChildren(...opts.map(v => h('option', { value: v, selected: v === keep }, v)));
+    btn.disabled = !opts.length;
+    hint.textContent = T(opts.length ? `Giờ mở cửa ${from}:00–${to}:00 mọi ngày. Dịch vụ này khoảng ${dur} phút.` : 'Ngày này không còn giờ đặt được - hãy chọn ngày khác (đặt trước ít nhất 2 giờ).');
+  };
   const note = h('textarea', { placeholder: 'Yêu cầu thêm (nếu có)' });
   const btn = h('button', { class: 'btn' }, 'Gửi yêu cầu đặt lịch');
   btn.onclick = () => busy(btn, api('my.book', { service_id: sv.value, start_at: fromInputs(d.value, t.value), note: note.value }).then(() => { toast('Đã gửi. Clinic sẽ xác nhận sớm.'); go('my'); }).catch(() => {}));
+  sv.onchange = slots; d.onchange = slots;
   el.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Đặt lịch'), field('Dịch vụ', sv),
-    h('div', { class: 'row' }, h('div', { class: 'grow' }, field('Ngày', d)), h('div', { class: 'grow' }, field('Giờ', t))), field('Ghi chú', note), btn));
+    h('div', { class: 'row' }, h('div', { class: 'grow' }, field('Ngày', d)), h('div', { class: 'grow' }, field('Giờ', t))), hint, field('Ghi chú', note), btn));
+  slots();
 }
 async function vProfile(el) {
   const p = await api('my.profile');
@@ -1539,18 +1557,24 @@ async function vSystem(el) {
   // Doanh nghiệp: ảnh biển hiệu + thông tin pháp lý (ai cũng xem được, quản trị sửa được)
   const biz = S.biz = await api('spa.info').catch(() => S.biz || null);
   if (biz) {
+    const hourSel = (v, def) => h('select', {}, Array.from({ length: 25 }, (_, i) => h('option', { value: String(i), selected: String(i) === String(v || def) }, `${i}:00`)));
     const f = { biz_name: h('input', { value: biz.biz_name }), biz_tax: h('input', { value: biz.biz_tax }),
-                biz_addr: h('input', { value: biz.biz_addr }), biz_phone: h('input', { value: biz.biz_phone, type: 'tel' }) };
+                biz_addr: h('input', { value: biz.biz_addr }), biz_phone: h('input', { value: biz.biz_phone, type: 'tel' }),
+                open_from: hourSel(biz.open_from, 9), open_to: hourSel(biz.open_to, 20) };
     cards.splice(0, 0, h('div', { class: 'card' }, h('h2', {}, 'Doanh nghiệp'),
       h('img', { src: 'bien-hieu.webp', alt: 'Biển hiệu ' + (biz.biz_name || ''), class: 'signboard' }),
       owner ? h('div', { style: 'display:grid;gap:8px' }, field('Tên doanh nghiệp', f.biz_name), field('Mã số thuế', f.biz_tax),
           field('Địa chỉ', f.biz_addr), field('Điện thoại', f.biz_phone),
+          h('div', { class: 'row' }, h('div', { class: 'grow' }, field('Mở cửa từ', f.open_from)), h('div', { class: 'grow' }, field('Đến', f.open_to))),
+          h('p', { class: 'small muted', style: 'margin:0' }, 'Khách chỉ đặt được trong giờ mở cửa (mọi ngày). Lễ tân đặt ngoài giờ thì app hỏi lại.'),
           h('button', { class: 'btn ghost', onclick: () => {
             const v = Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value.trim()]));
+            if (+v.open_to <= +v.open_from) return toast('Giờ đóng cửa phải sau giờ mở cửa', true);
             api('settings.save', v).then(() => { S.biz = { ...S.biz, ...v }; toast('Đã lưu thông tin doanh nghiệp'); }).catch(() => {});
           } }, 'Lưu thông tin doanh nghiệp'))
         : h('dl', { class: 'kv' }, h('dt', {}, 'Tên'), h('dd', {}, biz.biz_name), h('dt', {}, I18N.label('MST')), h('dd', {}, biz.biz_tax),
-          h('dt', {}, 'Địa chỉ'), h('dd', {}, biz.biz_addr), h('dt', {}, 'Điện thoại'), h('dd', {}, biz.biz_phone))));
+          h('dt', {}, 'Địa chỉ'), h('dd', {}, biz.biz_addr), h('dt', {}, 'Điện thoại'), h('dd', {}, biz.biz_phone),
+          h('dt', {}, 'Giờ mở cửa'), h('dd', {}, `${biz.open_from || 9}:00 – ${biz.open_to || 20}:00, mọi ngày`))));
   }
   if (owner) {
     const st = await api('system.status').catch(() => null);
