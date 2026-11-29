@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Clinic 0.47';
+const APP_VERSION = 'Clinic 0.48';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -1635,8 +1635,8 @@ async function screensSheet() {
   async function load() {
     const [sy, b] = await Promise.all([api('sync.status'), api('board.get')]);
     const on = new Set(String(b.board_on || '').split(',').filter(Boolean));
-    const servers = [{ id: sy.server_id, name: sy.server_name, scr: sy.scr, alive: true, here: true },
-      ...sy.peers.map(p => ({ id: p.id, name: p.name || p.id.slice(0, 8), scr: p.scr, alive: p.alive }))]
+    const servers = [{ id: sy.server_id, name: sy.server_name, scr: sy.scr, bri: sy.bri, alive: true, here: true },
+      ...sy.peers.map(p => ({ id: p.id, name: p.name || p.id.slice(0, 8), scr: p.scr, bri: p.bri, alive: p.alive }))]
       .sort((x, y) => (y.scr ? 1 : 0) - (x.scr ? 1 : 0));
     list.replaceChildren(...servers.map(s => screenRow(s, on, shots)));
     if (!extra.childElementCount) extra.append(placeField(b));
@@ -1658,11 +1658,22 @@ function screenRow(s, on, shots) {
   if (shots[s.id]) show(shots[s.id]);
   const shotBtn = h('button', { class: 'btn ghost small', disabled: !s.alive || !s.scr }, '📷 Chụp màn hình');
   shotBtn.onclick = () => busy(shotBtn, api('screen.shot', { server_id: s.id }).then(r => { shots[s.id] = r; show(r); }).catch(() => {}));
+  // Độ sáng màn hình phụ (chỉ máy có đèn nền chỉnh được, vd màn hình cảm ứng của Pi). Thả tay ra mới gửi.
+  let bright = null;
+  if (s.alive && s.bri != null && s.bri >= 0) {
+    const lbl = h('span', { style: 'min-width:3.5em;text-align:right' }, `${s.bri}%`);
+    const rg = h('input', { type: 'range', min: 5, max: 100, step: 5, value: s.bri, style: 'flex:1;min-width:0' });
+    rg.oninput = () => { lbl.textContent = rg.value + '%'; };
+    rg.onchange = () => { rg.disabled = true; api('screen.bright', { server_id: s.id, pct: +rg.value })
+      .then(r => { lbl.textContent = r.bri + '%'; s.bri = r.bri; toast(`Độ sáng ${s.name}: ${r.bri}%`); })
+      .catch(() => { rg.value = s.bri; lbl.textContent = s.bri + '%'; }).finally(() => { rg.disabled = false; }); };
+    bright = h('div', { style: 'display:flex;gap:10px;align-items:center' }, h('span', {}, '☀ Độ sáng'), rg, lbl);
+  }
   return h('div', { class: 'card', style: 'margin:0;display:grid;gap:8px' },
     h('div', {}, h('b', {}, s.name), s.here ? h('span', { class: 'small muted' }, ' (máy đang kết nối)') : null, h('div', { class: 'small' }, st)),
     h('div', { class: 'row', style: 'align-items:center;gap:12px' },
       h('label', { style: 'display:flex;gap:8px;align-items:center;cursor:pointer' }, cb, h('span', {}, 'Bật màn hình thông tin')), shotBtn),
-    pic);
+    bright, pic);
 }
 function placeField(b) {
   const [pName] = String(b.place || '').split('|');
