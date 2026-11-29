@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Clinic 0.44';
+const APP_VERSION = 'Clinic 0.45';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -391,9 +391,64 @@ async function vAppts(el, mineOnly) {
     h('div', { class: 't' }, a.customer_name || '(chưa có khách)'),
     h('div', { class: 'r' }, chip(a.status)),
     h('div', { class: 's' }, [a.service_name, a.staff_name].filter(Boolean).join(' · ') || '—')));
-  el.replaceChildren(h('div', { class: 'card' }, nav, staffSel,
+  // Hôm nay: khách đang được phục vụ / đang chờ lên đầu. Bấm vào -> QR + thông tin khách (kỹ thuật viên: bản vắn tắt)
+  const live = (title, st, dot) => {
+    const rows = list.filter(a => a.status === st);
+    return h('div', { class: 'card' }, h('h2', {}, h('span', { style: `color:${dot}` }, '● '), title, ` (${rows.length})`),
+      h('div', { class: 'list' }, rows.length ? rows.map(a => h('div', { class: 'item', onclick: () => a.customer_id ? custQuick(a) : apptDetail(a, mineOnly) },
+        h('div', { class: 'l' }, hm(a.start_at)), h('div', { class: 't' }, a.customer_name || '(chưa có khách)'),
+        h('div', { class: 'r', style: 'font-size:20px' }, '🔳'),
+        h('div', { class: 's' }, [a.service_name, a.staff_name, a.doctor_name && 'BS ' + a.doctor_name].filter(Boolean).join(' · ') || '—')))
+        : h('div', { class: 'empty' }, st === 'in_service' ? 'Chưa có khách đang làm' : 'Không có khách chờ')));
+  };
+  const today = apptDay === dayStart(Date.now());
+  el.replaceChildren(...(today ? [live('Đang phục vụ', 'in_service', 'var(--ok)'), live('Đang chờ', 'arrived', '#c58a1b')] : []),
+    h('div', { class: 'card' }, nav, staffSel,
     !mineOnly && h('button', { class: 'btn', onclick: () => apptSheet({ start_at: apptDay + 9 * 3600000 }) }, '+ Thêm lịch hẹn'),
     h('div', { class: 'list' }, items.length ? items : h('div', { class: 'empty' }, 'Không có lịch hẹn'))));
+}
+// QR + thông tin khách của 1 lịch hẹn. Quản lý / lễ tân: đầy đủ (SĐT, tiền, gói, lịch). Kỹ thuật viên: vắn tắt (gói còn bao nhiêu buổi, lịch làm).
+async function custQuick(a) {
+  const full = ['owner', 'reception'].includes(myRole());
+  const c = await api('customers.get', { id: a.customer_id }).catch(() => null);
+  if (!c) return;
+  const d0 = dayStart(Date.now()), st = c.stats || {};
+  const pk = (c.packages || []).filter(p => p.status === 'active');
+  const ap = c.appointments || [];
+  const next = ap.filter(x => x.id !== a.id && x.start_at >= d0 && !['cancelled', 'no_show', 'done', 'in_service'].includes(x.status)).sort((x, y) => x.start_at - y.start_at).slice(0, full ? 6 : 4);
+  const past = ap.filter(x => x.start_at < d0 + 86400000 && x.status === 'done').slice(0, full ? 5 : 3);
+  const row = x => h('div', { class: 'item' }, h('div', { class: 'l' }, dmy(x.start_at).slice(0, 5)),
+    h('div', { class: 't' }, x.service_name || 'Dịch vụ'), h('div', { class: 'r' }, chip(x.status)),
+    h('div', { class: 's' }, [hm(x.start_at), x.staff_name].filter(Boolean).join(' · ')));
+  const pkLine = p => h('div', { class: 'item', style: 'cursor:default' }, h('div', { class: 'l' }, '💳'), h('div', { class: 't' }, p.name),
+    h('div', { class: 'r' }, p.sessions_left != null ? h('b', {}, `${p.sessions_left} buổi`) : null, full || p.sessions_left == null ? [p.sessions_left != null ? h('br') : null, money(p.remaining)] : null),
+    full ? h('div', { class: 's' }, `Giá trị gói ${money(p.total)}`) : null);
+  let close;
+  close = sheet(c.name, h('div', { style: 'display:grid;gap:12px' },
+    h('div', { class: 'row qrrow' },
+      c.code ? h('div', { class: 'qr', style: 'flex:none' }, qrImg(c.code)) : h('div', { class: 'empty', style: 'flex:none' }, 'Khách chưa có mã'),
+      h('div', { class: 'grow', style: 'display:grid;gap:4px;min-width:0' },
+        c.code && h('div', { class: 'big' }, c.code),
+        h('div', {}, h('b', {}, a.service_name || 'Dịch vụ'), ' ', chip(a.status)),
+        h('div', { class: 'small muted' }, `${hm(a.start_at)}${a.end_at ? '–' + hm(a.end_at) : ''} · ${[a.staff_name, a.doctor_name && 'BS ' + a.doctor_name].filter(Boolean).join(' · ') || 'chưa phân công'}`),
+        full && c.phone && h('div', { class: 'small' }, '📞 ', c.phone))),
+    full && h('div', { class: 'stats' },
+      h('div', { class: 'stat' }, 'Còn dư', h('b', {}, money(st.balance || 0))),
+      st.sessions ? h('div', { class: 'stat' }, 'Buổi còn', h('b', {}, st.sessions)) : null,
+      st.debt > 0 ? h('div', { class: 'stat' }, 'Còn nợ', h('b', { style: 'color:var(--bad)' }, money(st.debt))) : null),
+    h('h3', {}, 'Gói trị liệu đang dùng'),
+    h('div', { class: 'list' }, pk.length ? pk.map(pkLine) : h('div', { class: 'empty' }, 'Không có gói đang dùng')),
+    h('h3', {}, 'Lịch sắp tới'),
+    h('div', { class: 'list' }, next.length ? next.map(row) : h('div', { class: 'empty' }, 'Chưa có lịch')),
+    h('h3', {}, 'Đã làm gần đây'),
+    h('div', { class: 'list' }, past.length ? past.map(row) : h('div', { class: 'empty' }, 'Chưa có')),
+    (c.notes || []).length ? [h('h3', {}, 'Ghi chú liệu trình mới nhất'),
+      h('div', { class: 'list' }, c.notes.slice(0, full ? 3 : 2).map(n => h('div', { class: 'item', style: 'cursor:default' },
+        h('div', { class: 'l' }, dmy(n.created_at).slice(0, 5)), h('div', { class: 't', style: 'white-space:normal' }, n.body), h('div', { class: 'r' }),
+        h('div', { class: 's' }, n.staff_name || ''))))] : null,
+    h('div', { class: 'row' },
+      h('button', { class: 'btn ghost', onclick: () => { close(); apptDetail(a, myRole() === 'technician'); } }, 'Lịch hẹn này'),
+      h('button', { class: 'btn ghost', onclick: () => { close(); customerDetail(c.id); } }, full ? 'Hồ sơ đầy đủ' : 'Hồ sơ khách'))));
 }
 function apptDetail(a, mineOnly) {
   const can = ['owner', 'reception'].includes(myRole());
@@ -423,6 +478,7 @@ function apptDetail(a, mineOnly) {
           h('div', { class: 'l' }, '💳'), h('div', { class: 't' }, p.name), h('div', { class: 'r' }, money(p.remaining)), h('div', { class: 's' }, p.sessions_left != null ? `${p.sessions_left} buổi` : '')))));
       } }, 'Trừ gói'),
       can && h('button', { class: 'btn ghost', onclick: () => { close(); apptSheet(a); } }, 'Sửa'),
+      a.customer_id && h('button', { class: 'btn ghost', onclick: () => { close(); custQuick(a); } }, '🔳 QR & thông tin'),
       a.customer_id && h('button', { class: 'btn ghost', onclick: () => { close(); customerDetail(a.customer_id); } }, 'Hồ sơ khách'),
       ['owner', 'technician'].includes(myRole()) && a.customer_id && h('button', { class: 'btn ghost', onclick: () => { close(); noteSheet(a.customer_id, a.id); } }, 'Ghi chú lịch trình'),
       can && h('button', { class: 'btn bad', onclick: () => { if (window.confirm(T('Xóa lịch hẹn này?'))) api('appointments.delete', { id: a.id }).then(() => { close(); go(S.view); }).catch(() => {}); } }, 'Xóa'))));
