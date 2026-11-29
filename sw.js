@@ -1,7 +1,7 @@
 // Service worker: giữ bản sao trang + thư viện trong máy.
 // Mở app luôn dùng ngay bản trong máy (nhanh, chạy được cả khi mất Internet / GitHub sập),
 // đồng thời tải bản mới ở nền cho lần mở sau.
-const CACHE = 'spa-v48';
+const CACHE = 'spa-v49';
 const FILES = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const FILES = [
   './logo-mnd.png',
   './js/conn.js',
   './js/app.js',
+  './js/bang.js',
   './lib/mqtt.min.js',
   './lib/forge.min.js',
   './lib/nostr.bundle.js',
@@ -45,6 +46,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;   // MQTT, Nostr, STUN... không đi qua đây
+  if (/\/bang\.(html|json)$/.test(url.pathname)) return;   // màn hình thông tin: luôn lấy thẳng từ máy chủ
   const isPage = e.request.mode === 'navigate';
   e.respondWith(caches.open(CACHE).then(async c => {
     // Mở trang (dù địa chỉ có thêm ?… hay thiếu dấu /) -> luôn dùng trang đã lưu

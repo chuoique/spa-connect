@@ -188,7 +188,10 @@ const EN = {
   'Mã số thuế': 'Tax code', 'Đã lưu thông tin doanh nghiệp': 'Business details saved', 'Lưu thông tin doanh nghiệp': 'Save business details',
   'Máy chủ': 'Server', 'Mã Clinic': 'Clinic code', 'Chạy được': 'Uptime', 'Địa chỉ nội bộ': 'Local addresses', 'Kênh Internet': 'Internet channels',
   'Dữ liệu': 'Data', 'Máy đang kết nối': 'Connected devices', 'Tên Clinic': 'Clinic name', 'Lưu tên Clinic': 'Save clinic name',
-  'Máy chủ & sao lưu': 'Servers & backup', 'Máy chủ khác': 'Other servers', 'Chưa có (1 máy chủ)': 'None (1 server)',
+  'Màn hình thông tin': 'Info screen', 'Nơi xem thời tiết': 'Weather location', 'Tìm': 'Search', '🖥 Xem màn hình': '🖥 View screen',
+  'Màn hình treo ở Clinic: khách đang làm / đang chờ / sắp tới, bác sĩ & nhân viên, mã QR cài app, thời tiết, nhân viên được thưởng hôm qua. Tích chọn máy chủ có gắn màn hình để tự mở toàn màn hình; bỏ tích thì tắt.':
+    'Screen at the clinic: clients in service / waiting / upcoming, doctors & staff, app QR code, weather, staff rewarded yesterday. Tick a server that has a screen to open it full screen; untick to turn it off.',
+  'Máy chủ & sao lưu': 'Servers & backup', 'Máy chủ khác': 'Other servers','Chưa có (1 máy chủ)': 'None (1 server)',
   'Chưa cài (chạy google-drive.bat trên máy chủ)': 'Not set up (run google-drive.bat on the server)', 'Đang tắt': 'Off',
   'Nhật ký kỹ thuật': 'Technical log', 'Đã gỡ ghép máy.': 'Device unpaired.', 'Giao diện': 'Theme', 'Ngôn ngữ': 'Language',
   'Lần đầu dùng mạng nội bộ, mỗi máy cần cài chứng chỉ của Clinic một lần (ở Clinic, cùng mạng với máy chủ). Chưa cài thì app vẫn chạy qua Internet.':

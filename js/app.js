@@ -7,7 +7,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = 'Clinic 0.42';
+const APP_VERSION = 'Clinic 0.43';
 const $ = s => document.querySelector(s);
 
 // ---------- tiện ích giao diện ----------
@@ -1417,6 +1417,8 @@ async function vSystem(el) {
               g.error && h('div', { style: 'color:var(--bad)' }, '⚠ ' + g.error)])),
         h('p', { class: 'small muted' }, 'Thêm máy chủ: cài bản đóng gói trên máy mới bằng dữ liệu sao lưu của Clinic — các máy tự tìm nhau (cùng mạng nội bộ hoặc qua Internet) và đồng bộ liên tục. Một máy hỏng, máy còn lại vẫn phục vụ đầy đủ.'),
         S.me.role === 'sysadmin' && h('button', { class: 'btn ghost', onclick: trashSheet }, '🗑 Thùng rác (dữ liệu đã xóa)')));
+      const bc = await boardCard(sy).catch(() => null);
+      if (bc) cards.push(bc);
     }
   }
   if (myRole() !== 'customer') {   // khách hàng: không cần các mục kỹ thuật
@@ -1424,6 +1426,52 @@ async function vSystem(el) {
     cards.push(h('details', { class: 'card' }, h('summary', {}, T('Nhật ký kỹ thuật')), h('pre', { class: 'log' }, S.log.slice(-120).map(T).join('\n'))));
   }
   el.replaceChildren(...cards);
+}
+// ---------- Màn hình thông tin (chạy toàn màn hình trên máy chủ phụ) ----------
+// board_on = danh sách mã máy chủ được bật màn hình (đồng bộ giữa các máy chủ); place = "Tên|vĩ độ|kinh độ" (thời tiết)
+async function boardCard(sy) {
+  const b = await api('board.get');
+  const on = new Set(String(b.board_on || '').split(',').filter(Boolean));
+  const servers = [{ id: sy.server_id, name: sy.server_name + ' (máy đang kết nối)' }, ...sy.peers.map(p => ({ id: p.id, name: p.name || p.id.slice(0, 8) }))];
+  const boxes = servers.map(s => {
+    const cb = h('input', { type: 'checkbox', checked: on.has(s.id), style: 'width:22px;height:22px;flex:none;margin:0' });
+    cb.onchange = () => {
+      if (cb.checked) on.add(s.id); else on.delete(s.id);
+      api('board.save', { board_on: [...on].join(',') }).then(() => toast(cb.checked ? `Đã bật màn hình trên ${s.name}` : `Đã tắt màn hình trên ${s.name}`))
+        .catch(() => { cb.checked = !cb.checked; });
+    };
+    return h('label', { style: 'display:flex;gap:10px;align-items:center;cursor:pointer' }, cb, h('span', {}, s.name));
+  });
+  const [pName] = String(b.place || '').split('|');
+  const placeIn = h('input', { value: pName || '', placeholder: 'VD: Hà Nội, Đà Nẵng, Thủ Đức…' });
+  const found = h('div', { style: 'display:grid;gap:6px' });
+  const findBtn = h('button', { class: 'btn ghost small' }, 'Tìm');
+  findBtn.onclick = () => {
+    const q = placeIn.value.trim();
+    if (!q) return toast('Nhập tên tỉnh / thành phố / quận', true);
+    busy(findBtn, fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=vi&format=json`)
+      .then(r => r.json()).then(j => {
+        const rs = j.results || [];
+        found.replaceChildren(...(rs.length ? rs.map(x => {
+          const label = [x.name, x.admin1, x.country].filter(Boolean).join(', ');
+          return h('button', { class: 'btn ghost small', style: 'text-align:left', onclick: () => {
+            const place = `${x.name}|${x.latitude.toFixed(4)}|${x.longitude.toFixed(4)}`;
+            api('board.save', { place }).then(() => { toast('Đã chọn ' + label); placeIn.value = x.name; found.replaceChildren(); }).catch(() => {});
+          } }, label);
+        }) : [h('div', { class: 'small muted' }, 'Không tìm thấy - thử tên khác (không dấu cũng được)')]));
+      }).catch(() => toast('Không tìm được (cần Internet)', true)));
+  };
+  return h('div', { class: 'card' }, h('h2', {}, 'Màn hình thông tin'),
+    h('p', { class: 'small muted' }, 'Màn hình treo ở Clinic: khách đang làm / đang chờ / sắp tới, bác sĩ & nhân viên, mã QR cài app, thời tiết, nhân viên được thưởng hôm qua. Tích chọn máy chủ có gắn màn hình để tự mở toàn màn hình; bỏ tích thì tắt.'),
+    h('div', { style: 'display:grid;gap:6px' }, boxes),
+    field('Nơi xem thời tiết', h('div', { class: 'row' }, h('div', { class: 'grow' }, placeIn), findBtn)), found,
+    h('button', { class: 'btn ghost', onclick: boardView }, '🖥 Xem màn hình'));
+}
+function boardView() {
+  let m = null;
+  const close = () => { if (m) m.stop(); m = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  m = Bang.mount(document.body, { load: () => api('board.get'), every: 20000, onClose: close });
+  try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
 }
 // Giao diện hiển thị: [tên tiếng Việt, tên tiếng Anh, màu thanh trạng thái]
 const THEMES = {
